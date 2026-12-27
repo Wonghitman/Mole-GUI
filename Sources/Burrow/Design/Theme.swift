@@ -99,7 +99,7 @@ struct GlowCard<Content: View>: View {
             }
             .shadow(color: minimal || translucent || scheme == .light || style == .plain ? .clear : glow.color.opacity(0.22), radius: 28, y: 10)
             .accessibilityElement(children: .contain)
-            .reveal()
+            .reveal(enabled: !translucent)
     }
 }
 

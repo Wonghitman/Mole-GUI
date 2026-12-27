@@ -12,6 +12,26 @@ final class StatusMonitor: ObservableObject {
     @Published var rxHistory = Array(repeating: 0.0, count: historyLength)
     private var task: Task<Void, Never>?
 
+    @Published private(set) var disk: StartupDisk?
+    private var readingDisk = false
+    private var lastDiskRead: ContinuousClock.Instant?
+
+    init() { refreshDisk() }
+
+    // Warm the first frame off the main thread. Subsequent reads only happen
+    // on opening a view or while the shared status stream is already running.
+    private func refreshDisk() {
+        guard !readingDisk else { return }
+        if let lastDiskRead, lastDiskRead.duration(to: .now) < .seconds(2) { return }
+        readingDisk = true
+        Task {
+            let snapshot = await Task.detached(priority: .userInitiated) { StartupDisk.read() }.value
+            readingDisk = false
+            lastDiskRead = .now
+            if let next = snapshot ?? StartupDisk.fallback(status?.rootDisk), next != disk { disk = next }
+        }
+    }
+
     func start() {
         guard task == nil else { return }
         failed = nil
@@ -37,6 +57,7 @@ final class StatusMonitor: ObservableObject {
     private var owners = Set<String>()
     func acquire(_ owner: String) {
         owners.insert(owner)
+        refreshDisk()
         start()
     }
 
@@ -55,6 +76,7 @@ final class StatusMonitor: ObservableObject {
         guard let data = line.data(using: .utf8),
               let s = try? JSONDecoder().decode(SystemStatus.self, from: data) else { return }
         status = s
+        refreshDisk()
         pressure = MemoryPressure.now
         let rx = (s.network ?? []).compactMap(\.rx_rate_mbs).reduce(0, +)
         rxHistory = Array((rxHistory + [rx]).suffix(Self.historyLength))
@@ -97,7 +119,7 @@ struct OverviewPage: View {
         let s = monitor.status
         VStack(spacing: 18) {
             HStack(spacing: 18) {
-                diskCard(s).frame(maxWidth: .infinity)
+                diskCard.frame(maxWidth: .infinity)
                 healthCard(s).frame(width: 330)
             }
             .frame(height: 250)
@@ -137,10 +159,10 @@ struct OverviewPage: View {
         .onDisappear { monitor.release("overview") }
     }
 
-    private func diskCard(_ s: SystemStatus?) -> some View {
-        let disk = s?.rootDisk
-        let free = (disk?.total ?? 0) - (disk?.used ?? 0)
-        let used = disk.map { Double($0.used) / Double(max($0.total, 1)) } ?? 0
+    private var diskCard: some View {
+        let disk = monitor.disk
+        let free = disk?.available ?? 0
+        let used = disk?.fraction ?? 0
         return GlowCard(glow: .blue, style: .rim) {
             VStack(alignment: .leading) {
                 HStack {
@@ -149,7 +171,7 @@ struct OverviewPage: View {
                     if let p = disk?.purgeable, p > 0 { Tag(text: "可释放 \(p.bytesText)") }
                 }
                 Spacer()
-                MetricValue(value: free.metric.value, unit: free.metric.unit + " 可用", dot: 7, live: true)
+                MetricValue(value: disk == nil ? "-" : free.metric.value, unit: disk == nil ? "" : free.metric.unit + " 可用", dot: 7, live: true)
                 Spacer()
                 DotMeter(value: used, count: 48)
                 HStack {

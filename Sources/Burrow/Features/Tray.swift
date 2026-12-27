@@ -40,7 +40,7 @@ struct TrayView: View {
                 }.buttonStyle(.plain)
             }
 
-            Button { open(.analyze) } label: { diskCard(s) }
+            Button { open(.analyze) } label: { diskCard }
                 .buttonStyle(.plain).hoverLift().accessibilityHint("打开磁盘分析")
 
             HStack(spacing: 10) {
@@ -141,10 +141,10 @@ struct TrayView: View {
         }
     }
 
-    private func diskCard(_ s: SystemStatus?) -> some View {
-        let disk = s?.rootDisk
-        let free = (disk?.total ?? 0) - (disk?.used ?? 0)
-        let fraction = disk.map { Double($0.used) / Double(max($0.total, 1)) } ?? 0
+    private var diskCard: some View {
+        let disk = monitor.disk
+        let free = disk?.available ?? 0
+        let fraction = disk?.fraction ?? 0
         return GlowCard(translucent: true, glow: .blue, style: .plain, padding: 15) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
@@ -152,7 +152,7 @@ struct TrayView: View {
                     Spacer()
                     Image(systemName: "arrow.up.right").font(.system(size: 11))
                 }.foregroundStyle(Theme.secondaryText)
-                MetricValue(value: disk == nil ? "-" : free.metric.value, unit: free.metric.unit, dot: 4, live: true)
+                MetricValue(value: disk == nil ? "-" : free.metric.value, unit: disk == nil ? "" : free.metric.unit, dot: 4, live: true)
                 DotMeter(value: fraction, count: 34)
                 HStack {
                     Text(disk.map { "已用 \($0.used.bytesText) / \($0.total.bytesText)" } ?? "正在读取磁盘…")

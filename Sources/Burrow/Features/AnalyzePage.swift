@@ -388,13 +388,6 @@ struct AnalyzePage: View {
         .transition(.blurFade)
     }
 
-    /// Used space of the startup volume, the honest total for the whole-Mac view.
-    private static var usedOnDisk: Int64? {
-        let v = try? URL(fileURLWithPath: "/").resourceValues(forKeys: [.volumeTotalCapacityKey, .volumeAvailableCapacityForImportantUsageKey])
-        guard let total = v?.volumeTotalCapacity, let free = v?.volumeAvailableCapacityForImportantUsage else { return nil }
-        return Int64(total) - free
-    }
-
     private var currentName: String {
         guard let path = map.current else { return "这台 Mac" }
         return (path as NSString).lastPathComponent.isEmpty ? path : (path as NSString).lastPathComponent
@@ -425,7 +418,7 @@ struct AnalyzePage: View {
                 Text("·").foregroundStyle(Theme.tertiaryText)
             }
             if isOverview {
-                if let used = Self.usedOnDisk { Text("本机已用 \(used.bytesText)").font(.system(size: 13, weight: .semibold)) }
+                if let used = StartupDisk.read()?.used { Text("本机已用 \(used.bytesText)").font(.system(size: 13, weight: .semibold)) }
             } else if let total = map.result?.entries?.map(\.size).reduce(0, +), total > 0 {
                 Text(total.bytesText).font(.system(size: 13, weight: .semibold))
             }

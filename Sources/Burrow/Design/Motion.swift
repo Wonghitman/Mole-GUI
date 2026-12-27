@@ -92,7 +92,9 @@ struct Shimmer: ViewModifier {
 }
 
 extension View {
-    func reveal() -> some View { modifier(Reveal()) }
+    @ViewBuilder func reveal(enabled: Bool = true) -> some View {
+        if enabled { modifier(Reveal()) } else { self }
+    }
     func hoverLift(_ scale: CGFloat = 1.015) -> some View { modifier(HoverLift(scale: scale)) }
     func shimmer(_ active: Bool = true) -> some View { modifier(Shimmer(active: active)) }
 }
