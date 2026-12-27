@@ -22,9 +22,33 @@ A free, open-source SwiftUI app powered by [Mole](https://github.com/tw93/Mole).
 
 [Wonghitman](https://github.com/Wonghitman) maintains this community fork of [khan-umirzakoff/Mole-GUI](https://github.com/khan-umirzakoff/Mole-GUI). Burrow is independent of the Mole project.
 
-**New in v0.5.1** — Open **Settings → Language** to choose System, English or 简体中文. System is the default. It uses Simplified Chinese when that is your Mac’s preferred language and English otherwise. Unrecognized Mole messages retain their original wording for troubleshooting.
+**New in v0.5.2** — Import a local JSON translation pack from **Settings → Language → …**. You can translate Burrow without rebuilding it or modifying the signed app.
 
-<img src="docs/settings-en.png" width="840" alt="Language, appearance and theme controls in Settings" />
+<img src="docs/settings-en.png" width="840" alt="The language pack menu next to the language selector in Settings" />
+
+### Create and use a language pack
+
+1. Choose **Export translation template…** in the **…** menu. Open the UTF-8 JSON file in a text editor. Set `language` to the display name and `locale` to a language tag such as `ja`, `fr-CA` or `zh-Hant`.
+2. Translate the values on the right. Keep the English keys unchanged. Keep each numbered placeholder exactly once when present. You can reorder them. A partial pack can be as small as this example.
+
+```json
+{
+  "language": "日本語",
+  "locale": "ja",
+  "translations": {
+    "Settings": "設定",
+    "Language": "言語",
+    "Upload {0}, download {1}": "下り {1}、上り {0}"
+  }
+}
+```
+
+3. Choose **Import language pack…** and select your file (up to 1 MiB). Burrow selects the imported language. Reimport to update it and confirm replacement for the same locale. Only import trusted translations because they can change confirmation prompts.
+4. Use **Open language folder** to see the installed copies or **Remove language pack** to delete one. Burrow stores packs in `~/Library/Application Support/Burrow/Languages/` across app upgrades. Removing the active pack restores System. The original file you imported from another folder stays intact.
+
+**System** is the default. Burrow checks your Mac’s first preferred language. English and Simplified Chinese use built-in translations. Other languages use a matching installed pack or fall back to English. Manual selection overrides System. Blank or missing translations use English. Unknown keys are ignored. A pack needs at least one recognized, nonblank translation. Raw Mole output and macOS dialogs may use their own language.
+
+### Monitoring and maintenance
 
 | Feature | How it works |
 | --- | --- |
@@ -113,6 +137,8 @@ The outputs are `build/Burrow.app` and `build/Burrow.dmg`. If Command Line Tools
 ```bash
 swift test -Xswiftc -plugin-path -Xswiftc /Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing
 ```
+
+After editing English `tr` literals, run `python3 scripts/translation-keys.py` to refresh the export template.
 
 Use `swift run Burrow -startPage settings` to open Settings directly. See [Vendor/mole](Vendor/mole) and its [version](Vendor/mole/VERSION) for the bundled engine. Configure your own update feed and signing keys before distributing a fork.
 

@@ -30,10 +30,11 @@ enum AppearanceMode: String {
 
 private struct BurrowAppearance: ViewModifier {
     @AppStorage(AppLanguage.key) private var language = AppLanguage.system
+    @AppStorage(AppLanguage.revision) private var packRevision = 0
     @AppStorage("appearanceMode") private var mode: AppearanceMode = .dark
     @Environment(\.colorScheme) private var system
     func body(content: Content) -> some View {
-        content.id(language)
+        content.id(language.rawValue + String(packRevision))
             .environment(\.locale, language.locale)
             .environment(\.colorScheme, mode.scheme ?? system)
             .preferredColorScheme(mode.scheme)

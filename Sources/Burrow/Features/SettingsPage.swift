@@ -61,12 +61,7 @@ struct SettingsPage: View {
             HStack(spacing: 28) {
                 VStack(alignment: .leading, spacing: 8) {
                     Label(tr("Language", "语言"), systemImage: "globe").cardTitle()
-                    Picker(tr("Language", "语言"), selection: $language) {
-                        Text(tr("System", "跟随系统")).tag(AppLanguage.system)
-                        Text("English").tag(AppLanguage.english)
-                        Text("简体中文").tag(AppLanguage.simplifiedChinese)
-                    }
-                    .labelsHidden().pickerStyle(.menu).frame(width: 175)
+                    LanguagePicker(language: $language)
                 }
                 Spacer(minLength: 0)
                 VStack(alignment: .leading, spacing: 8) {

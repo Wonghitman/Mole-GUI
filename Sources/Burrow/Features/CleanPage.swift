@@ -133,7 +133,7 @@ struct OptimizePage: View {
                                         Label(tr("Optional maintenance only", "仅有可选维护"), systemImage: "checkmark.circle")
                                             .font(.system(size: 26, weight: .medium))
                                     } else if let count = scan.report?.optimizationCount {
-                                        MetricValue(value: "\(count)", unit: tr(count == 1 ? "optional task" : "optional tasks", "项可优化"), dot: 7)
+                                        MetricValue(value: "\(count)", unit: count == 1 ? tr("optional task", "项可优化") : tr("optional tasks", "项可优化"), dot: 7)
                                     } else {
                                         Text(tr("Check results", "检查结果")).cardTitle()
                                     }

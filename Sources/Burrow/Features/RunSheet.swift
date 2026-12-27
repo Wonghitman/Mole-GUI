@@ -157,8 +157,24 @@ struct RunSheet: View {
 struct QuickReply {
     let label: String
     var displayLabel: String {
-        guard AppLanguage.current.isChinese else { return label }
-        return ["Clean": "清理", "Uninstall": "卸载", "Optimize": "优化", "Continue": "继续", "Remove": "移除", "Slim": "瘦身", "Delete": "删除", "Purge": "清除", "Confirm": "确认", "Enter": "回车", "Skip": "跳过", "Space": "空格", "Yes": "是", "No": "否", "Cancel": "取消"][label] ?? label
+        switch label {
+        case "Clean": tr("Clean", "清理")
+        case "Uninstall": tr("Uninstall", "卸载")
+        case "Optimize": tr("Optimize", "优化")
+        case "Continue": tr("Continue", "继续")
+        case "Remove": tr("Remove", "移除")
+        case "Slim": tr("Slim", "瘦身")
+        case "Delete": tr("Delete", "删除")
+        case "Purge": tr("Purge", "清除")
+        case "Confirm": tr("Confirm", "确认")
+        case "Enter": tr("Enter", "回车")
+        case "Skip": tr("Skip", "跳过")
+        case "Space": tr("Space", "空格")
+        case "Yes": tr("Yes", "是")
+        case "No": tr("No", "否")
+        case "Cancel": tr("Cancel", "取消")
+        default: label
+        }
     }
     let keys: String
     var primary = false

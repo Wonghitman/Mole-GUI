@@ -6,6 +6,7 @@ import SwiftUI
 struct BurrowApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
     @AppStorage(AppLanguage.key) private var language = AppLanguage.system
+    @AppStorage(AppLanguage.revision) private var packRevision = 0
     @StateObject private var model = AppModel()
     @AppStorage("showInMenuBar") private var showInMenuBar = true
     @AppStorage("showTrayCPU") private var showTrayCPU = TrayOptions.legacyDefault
@@ -45,7 +46,7 @@ struct BurrowApp: App {
             CommandGroup(after: .appInfo) {
                 Button(tr("Check for Burrow Updates…", "检查 Burrow 更新…")) { delegate.updater?.checkForUpdates(nil) }
             }
-            CommandMenu(language.isChinese ? "前往" : "Go") {
+            CommandMenu(tr("Go", "前往")) {
                 ForEach(Page.allCases) { page in
                     Button(page.title) { model.page = page }
                         .keyboardShortcut(page.shortcut, modifiers: .command)
@@ -56,7 +57,7 @@ struct BurrowApp: App {
         MenuBarExtra(isInserted: $showInMenuBar) {
             TrayView(model: model, sampler: model.traySampler, monitor: model.status, leftovers: model.leftovers)
         } label: {
-            TrayLabel(sampler: model.traySampler, options: options).id(language)
+            TrayLabel(sampler: model.traySampler, options: options).id(language.rawValue + String(packRevision))
         }
         .menuBarExtraStyle(.window)
         .onChange(of: language) { _, _ in model.dismissUpdateMessage() }
