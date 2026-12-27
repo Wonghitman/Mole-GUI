@@ -27,6 +27,19 @@ struct TrayView: View {
             }
             .padding(.horizontal, 4)
 
+            if case let .available(version) = model.moleUpdate {
+                Button { open(.settings) } label: {
+                    HStack {
+                        Label("Mole \(version) 可用", systemImage: "arrow.down.circle")
+                        Spacer()
+                        Text("查看更新 ›")
+                    }
+                    .font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.mint)
+                    .padding(.horizontal, 12).frame(height: 36)
+                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                }.buttonStyle(.plain)
+            }
+
             Button { open(.analyze) } label: { diskCard(s) }
                 .buttonStyle(.plain).hoverLift().accessibilityHint("打开磁盘分析")
 

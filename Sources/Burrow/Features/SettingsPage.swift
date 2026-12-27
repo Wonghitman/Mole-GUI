@@ -44,6 +44,7 @@ struct SettingsPage: View {
     /// nil while checking.
     @ViewState private var touchID: Bool? = SettingsPage.knownTouchID
     @AppStorage(RemovalWatcher.enabledKey) private var offerLeftovers = true
+    @AppStorage(MoleUpdateNotice.preference) private var checkMoleAtLaunch = true
     @AppStorage("showInMenuBar") private var showInMenuBar = true
     @AppStorage("showTrayCPU") private var showTrayCPU = TrayOptions.legacyDefault
     @AppStorage("showTrayMemory") private var showTrayMemory = TrayOptions.legacyDefault
@@ -155,6 +156,7 @@ struct SettingsPage: View {
                         Label("启动与后台", systemImage: "power").cardTitle()
                         settingSwitch("在菜单栏显示", isOn: $showInMenuBar)
                         settingSwitch("登录时启动 Burrow", isOn: Binding(get: { openAtLogin }, set: setOpenAtLogin))
+                        settingSwitch("启动时检查 Mole 更新", isOn: $checkMoleAtLaunch)
                         settingSwitch("提示清理卸载残留", isOn: $offerLeftovers)
                         Text("启用菜单栏或残留监测后，关闭窗口仍会在后台运行。").caption()
                     }
@@ -284,11 +286,15 @@ private struct EngineUpdateView: View {
                 HStack {
                     Link("新版 \(version) ↗", destination: URL(string: "https://github.com/tw93/Mole/releases")!)
                     Spacer()
-                    Button("更新 Mole") { Task { await model.upgradeMole() } }
-                        .buttonStyle(.pill).disabled(busy)
-                        .help("通过 Homebrew 更新 Mole")
+                    if model.engine.homebrew {
+                        Button("更新 Mole") { Task { await model.upgradeMole() } }
+                            .buttonStyle(.pill).disabled(busy)
+                            .help("通过 Homebrew 更新 Mole")
+                    } else {
+                        Text("内置版需随 Burrow 更新").caption()
+                    }
                 }
-                if busy { Text("当前任务完成后即可更新。").caption() }
+                if busy && model.engine.homebrew { Text("当前任务完成后即可更新。").caption() }
             case .updating(let version):
                 HStack {
                     ProgressView().controlSize(.small)

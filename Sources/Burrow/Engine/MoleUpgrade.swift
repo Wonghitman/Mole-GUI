@@ -2,6 +2,11 @@ import Foundation
 
 enum MoleUpdateState: Equatable {
     case idle, checking, available(String), updating(String), message(String)
+    static func checked(latest: String?, atLaunch: Bool) -> Self {
+        if let latest { return .available(latest) }
+        return atLaunch ? .idle : .message("当前引擎已是最新版本")
+    }
+
     var running: Bool {
         if case .updating = self { return true }
         return false

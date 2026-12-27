@@ -74,21 +74,34 @@ final class AppModel: ObservableObject {
 
     @Published private(set) var moleUpdate = MoleUpdateState.idle
 
-    func checkMole() async {
+    private let updateNotice = MoleUpdateNotice()
+
+    func checkMole(atLaunch: Bool = false) async {
+        if atLaunch && (!MoleUpdateNotice.enabled || moleUpdate != .idle) { return }
         guard !moleUpdate.running, moleUpdate != .checking else { return }
         refreshEngine()
+        updateNotice.hide()
         let selected = engine
         moleUpdate = .checking
         do {
             let latest = try await MoleRelease.check(engine: selected)
             guard selected == engine else { return }
-            if let latest {
-                moleUpdate = selected.homebrew ? .available(latest) : .message("发现新版 \(latest)，需随 Burrow 更新")
-            } else {
-                moleUpdate = .message("当前引擎已是最新版本")
+            moleUpdate = .checked(latest: latest, atLaunch: atLaunch)
+            if atLaunch, let latest, MoleUpdateNotice.enabled {
+                updateNotice.show(current: selected.version, latest: latest) { [weak self] in
+                    guard let self else { return }
+                    askCleanAt = nil
+                    page = .settings
+                    NSApp.activate()
+                    if let window = NSApp.burrowWindow {
+                        window.makeKeyAndOrderFront(nil)
+                    } else {
+                        NSWorkspace.shared.open(Bundle.main.bundleURL)
+                    }
+                }
             }
         } catch {
-            if engine == selected { moleUpdate = .message("检查失败，请稍后重试") }
+            if engine == selected { moleUpdate = atLaunch ? .idle : .message("检查失败，请稍后重试") }
         }
     }
 
@@ -96,6 +109,7 @@ final class AppModel: ObservableObject {
         refreshEngine()
         guard case let .available(target) = moleUpdate, engine.homebrew,
               session == nil, busy.isEmpty, !refreshing else { return }
+        updateNotice.hide()
         moleUpdate = .updating(target)
         let message = await MoleUpgrade.run(engine: engine, target: target)
         refreshEngine()
@@ -106,6 +120,7 @@ final class AppModel: ObservableObject {
     func refreshEngine() {
         let current = Mole.engine
         if current != engine {
+            updateNotice.hide()
             engine = current
             if !moleUpdate.running { moleUpdate = .idle }
         }
@@ -152,6 +167,7 @@ final class AppModel: ObservableObject {
         }
         if !Self.reviewMode {
             removals.start()
+            Task { await checkMole(atLaunch: true) }
         }
         // A window left open for days still gets fresh results when the user comes back to it.
         NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil,
