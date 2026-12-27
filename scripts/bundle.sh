@@ -15,6 +15,12 @@ BIN="$(swift build -c release --arch arm64 --show-bin-path)/Burrow"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Burrow"
+# Drop linker debug maps containing absolute build paths before signing.
+strip -S -x "$APP/Contents/MacOS/Burrow"
+if LC_ALL=C grep -aFq "$HOME/" "$APP/Contents/MacOS/Burrow"; then
+    echo "Refusing to package a binary containing the build user's home directory" >&2
+    exit 1
+fi
 mkdir -p "$APP/Contents/Frameworks"
 ditto "$(dirname "$BIN")/Sparkle.framework" "$APP/Contents/Frameworks/Sparkle.framework"
 cp -R Vendor/mole "$APP/Contents/Resources/mole"
@@ -52,8 +58,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSHumanReadableCopyright</key><string>GPL-3.0. Engine: Mole by tw93.</string>
-    <key>SUFeedURL</key><string>https://github.com/khan-umirzakoff/Mole-GUI/releases/latest/download/appcast.xml</string>
-    <key>SUPublicEDKey</key><string>QaDnpjb2kiIdqemydO9gyCCnyPQdQ2TuRqXxdx4cNjU=</string>
+    <key>SUFeedURL</key><string>https://github.com/Wonghitman/Mole-GUI/releases/latest/download/appcast.xml</string>
+    <key>SUPublicEDKey</key><string>7QxxV1ox0y6c8E/6g/yYMl5brikplavwdtmkp7+YX44=</string>
     <key>SUEnableAutomaticChecks</key><false/>
     <key>SUAutomaticallyUpdate</key><false/>
 </dict>
