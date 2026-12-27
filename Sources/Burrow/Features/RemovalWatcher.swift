@@ -65,7 +65,7 @@ final class RemovalWatcher {
                                     return (gone.map(\.bytes).reduce(0, +), failed.count)
                                 },
                                 close: { [weak self] in self?.hide() })
-        let host = NSHostingView(rootView: view.padding(30).preferredColorScheme(.dark))
+        let host = NSHostingView(rootView: view.padding(30).burrowAppearance())
         host.frame.size = host.fittingSize
         let panel = NSPanel(contentRect: host.frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.contentView = host

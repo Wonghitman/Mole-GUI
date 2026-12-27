@@ -285,8 +285,8 @@ struct ScanningBadge: View {
         .font(.system(size: 11.5, weight: .medium))
         .padding(.horizontal, 11)
         .frame(height: 26)
-        .background(Capsule().fill(.black.opacity(0.35)))
-        .overlay(Pill().strokeBorder(.white.opacity(0.12)))
+        .background(Capsule().fill(Theme.surface))
+        .overlay(Pill().strokeBorder(Theme.primaryText.opacity(0.12)))
         .accessibilityElement(children: .combine)
     }
 }
@@ -348,7 +348,7 @@ struct ReportRow: View {
             }
             .frame(width: 7, height: 7).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
             VStack(alignment: .leading, spacing: 2) {
-                Text(ReportText.display(item.name)).font(.system(size: 13)).foregroundStyle(item.kind == .ok ? Theme.secondaryText : .white)
+                Text(ReportText.display(item.name)).font(.system(size: 13)).foregroundStyle(item.kind == .ok ? Theme.secondaryText : Theme.primaryText)
                 if !cleanDetail.isEmpty {
                     Text(ReportText.display(cleanDetail)).font(.system(size: 11.5)).foregroundStyle(Theme.tertiaryText).lineLimit(2)
                 }
@@ -377,7 +377,7 @@ struct ReportRow: View {
         case .action: Theme.accent
         case .info: Glow.blue.color
         case .skipped: .orange
-        case .ok: .white.opacity(0.25)
+        case .ok: Theme.primaryText.opacity(0.25)
         }
     }
 
@@ -421,7 +421,7 @@ struct EmptyState: View {
         VStack(spacing: 12) {
             Image(systemName: symbol).font(.system(size: 30, weight: .light))
                 .symbolEffect(.pulse, options: .repeating, isActive: symbol == "hourglass" && !Motion.reduced)
-            Text(text).font(.system(size: 14, weight: .medium)).foregroundStyle(.white.opacity(0.85))
+            Text(text).font(.system(size: 14, weight: .medium)).foregroundStyle(Theme.primaryText.opacity(0.85))
             if !detail.isEmpty {
                 Text(detail).font(.system(size: 12)).frame(maxWidth: 420).lineLimit(3)
             }
@@ -443,9 +443,9 @@ struct CheckDot: View {
 
     var body: some View {
         ZStack {
-            Circle().strokeBorder(.white.opacity(on ? 0 : 0.3), lineWidth: 1.5)
+            Circle().strokeBorder(Theme.primaryText.opacity(on ? 0 : 0.3), lineWidth: 1.5)
             Circle().fill(tint).scaleEffect(on ? 1 : 0.4).opacity(on ? 1 : 0)
-            Image(systemName: "checkmark").font(.system(size: 9, weight: .heavy)).foregroundStyle(.black)
+            Image(systemName: "checkmark").font(.system(size: 9, weight: .heavy)).foregroundStyle(Theme.inverse)
                 .scaleEffect(on ? 1 : 0.5).opacity(on ? 1 : 0)
         }
         .frame(width: 18, height: 18)
@@ -471,7 +471,7 @@ struct SelectTile<Content: View>: View {
             }
             .padding(12)
             .background(RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .fill(selected ? glow.color.opacity(0.22) : .white.opacity(hover ? 0.08 : 0.045)))
+                .fill(selected ? glow.color.opacity(0.22) : Theme.primaryText.opacity(hover ? 0.08 : 0.045)))
             .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
                 .strokeBorder(selected ? glow.color.opacity(0.75) : Theme.hairline))
             .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
@@ -509,7 +509,7 @@ struct SelectionBar<Actions: View>: View {
         HStack(spacing: 14) {
             Button(action: clear) {
                 Image(systemName: "xmark").font(.system(size: 11, weight: .bold))
-                    .frame(width: 28, height: 28).background(Circle().fill(.white.opacity(0.1)))
+                    .frame(width: 28, height: 28).background(Circle().fill(Theme.primaryText.opacity(0.1)))
             }
             .buttonStyle(.plain)
             .keyboardShortcut(.cancelAction)
@@ -528,12 +528,12 @@ struct SelectionBar<Actions: View>: View {
         .background {
             ZStack {
                 Capsule().fill(.ultraThinMaterial)
-                Capsule().fill(Color(white: 0.06).opacity(0.75))
+                Capsule().fill(Theme.panel.opacity(0.85))
                 Capsule().fill(RadialGradient(colors: [glow.color.opacity(0.55), .clear], center: .trailing,
                                               startRadius: 0, endRadius: 420))
             }
         }
-        .overlay(Pill().strokeBorder(.white.opacity(0.16)))
+        .overlay(Pill().strokeBorder(Theme.primaryText.opacity(0.16)))
         .shadow(color: .black.opacity(0.5), radius: 24, y: 10)
         .shadow(color: glow.color.opacity(0.25), radius: 30, y: 6)
         .animation(Motion.quick, value: title)

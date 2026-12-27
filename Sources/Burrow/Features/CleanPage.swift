@@ -166,7 +166,7 @@ struct OptimizePage: View {
                     Image(systemName: "eye")
                     Text("点击优化后将执行以下步骤。")
                 }
-                .font(.system(size: 12.5, weight: .medium)).foregroundStyle(.white.opacity(0.85))
+                .font(.system(size: 12.5, weight: .medium)).foregroundStyle(Theme.primaryText.opacity(0.85))
                 .padding(.horizontal, 14).frame(height: 32)
                 .background(Capsule().fill(Glow.sage.color.opacity(0.22)))
                 .overlay(Pill().strokeBorder(Glow.sage.color.opacity(0.5)))

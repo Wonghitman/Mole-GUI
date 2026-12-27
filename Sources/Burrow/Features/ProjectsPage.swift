@@ -138,7 +138,7 @@ struct ProjectsPage: View {
         .clipped()
         .animation(Motion.spring, value: expanded.contains(project))
         .padding(14)
-        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(.white.opacity(all ? 0.09 : 0.045)))
+        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Theme.primaryText.opacity(all ? 0.09 : 0.045)))
         .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(all ? Glow.blue.color.opacity(0.6) : Theme.hairline))
     }
 

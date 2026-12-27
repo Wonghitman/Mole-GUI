@@ -46,14 +46,23 @@ struct SettingsPage: View {
     @AppStorage(RemovalWatcher.enabledKey) private var offerLeftovers = true
     @AppStorage("showInMenuBar") private var showInMenuBar = true
     @AppStorage("showTrayMetrics") private var showTrayMetrics = true
+    @AppStorage("showTemperature") private var showTemperature = true
+    @AppStorage("showFan") private var showFan = true
+    @AppStorage("appearanceMode") private var appearance: AppearanceMode = .dark
     @AppStorage("compactTheme") private var minimal = true
     @ViewState private var openAtLogin = SMAppService.mainApp.status == .enabled
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             HStack {
-                Label("界面主题", systemImage: "paintpalette").cardTitle()
+                Label("外观", systemImage: "circle.lefthalf.filled").cardTitle()
+                Picker("外观", selection: $appearance) {
+                    Text("跟随系统").tag(AppearanceMode.system)
+                    Text("浅色").tag(AppearanceMode.light)
+                    Text("深色").tag(AppearanceMode.dark)
+                }.labelsHidden().pickerStyle(.segmented).frame(width: 240)
                 Spacer()
+                Label("界面主题", systemImage: "paintpalette").cardTitle()
                 Picker("界面主题", selection: $minimal) {
                     Text("极简").tag(true)
                     Text("点阵").tag(false)
@@ -82,7 +91,7 @@ struct SettingsPage: View {
                             switch touchID {
                             case true?: Tag(text: "已开启", color: Theme.accent)
                             case false?: Tag(text: "已关闭")
-                            case nil: PulseDot(color: .white)
+                            case nil: PulseDot(color: Theme.primaryText)
                             }
                         }
                         Text("使用指纹授权需要管理员权限的操作。更改此设置时需输入一次密码。").caption()
@@ -118,42 +127,41 @@ struct SettingsPage: View {
             }
             .fixedSize(horizontal: false, vertical: true)
 
-            GlowCard(glow: .ember, style: .rim, padding: 22) {
-                HStack(spacing: 24) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("后台与菜单栏").cardTitle()
-                        Text("检测已移除应用的残留文件，并提示你移到废纸篓。启用监测或菜单栏后，关闭窗口仍会在后台运行。").caption()
-                            .frame(maxWidth: 520, alignment: .leading)
+            HStack(spacing: 18) {
+                GlowCard(glow: .blue, style: .plain) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Label("菜单栏监控", systemImage: "menubar.rectangle").cardTitle()
+                        settingSwitch("显示 CPU、内存和网速", isOn: $showTrayMetrics)
+                        settingSwitch("CPU 温度", isOn: $showTemperature)
+                        settingSwitch("风扇转速", isOn: $showFan)
+                        Text("显示 CPU 传感器均温和最高风扇转速。无读数时显示 –。").caption()
+                    }.disabled(!showInMenuBar)
+                }
+                GlowCard(glow: .sage, style: .plain) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Label("启动与后台", systemImage: "power").cardTitle()
+                        settingSwitch("在菜单栏显示", isOn: $showInMenuBar)
+                        settingSwitch("登录时启动 Burrow", isOn: Binding(get: { openAtLogin }, set: setOpenAtLogin))
+                        settingSwitch("提示清理卸载残留", isOn: $offerLeftovers)
+                        Text("启用菜单栏或残留监测后，关闭窗口仍会在后台运行。").caption()
                     }
-                    Spacer()
-                    Grid(alignment: .trailing, horizontalSpacing: 12, verticalSpacing: 10) {
-                        GridRow {
-                            Text("提示清理卸载残留").font(.system(size: 13))
-                            Toggle("提示清理卸载残留", isOn: $offerLeftovers).labelsHidden()
-                        }
-                        GridRow {
-                            Text("在菜单栏显示").font(.system(size: 13))
-                            Toggle("在菜单栏显示", isOn: $showInMenuBar).labelsHidden()
-                        }
-                        GridRow {
-                            Text("显示 CPU、内存和网速").font(.system(size: 13))
-                            Toggle("显示 CPU、内存和网速", isOn: $showTrayMetrics).labelsHidden()
-                        }
-                        .disabled(!showInMenuBar)
-                        GridRow {
-                            Text("登录时启动 Burrow").font(.system(size: 13))
-                            Toggle("登录时启动 Burrow", isOn: Binding(get: { openAtLogin }, set: setOpenAtLogin)).labelsHidden()
-                        }
-                    }
-                    .toggleStyle(.switch).controlSize(.small)
-                    .fixedSize()
                 }
             }
+            .font(.system(size: 13)).toggleStyle(.switch).controlSize(.small)
+            .fixedSize(horizontal: false, vertical: true)
         }
         .task {
             whitelist = ConfigList.whitelist.read()
             purgePaths = ConfigList.purgePaths.read()
             await checkTouchID()
+        }
+    }
+
+    private func settingSwitch(_ name: String, isOn: Binding<Bool>) -> some View {
+        HStack {
+            Text(name)
+            Spacer()
+            Toggle(name, isOn: isOn).labelsHidden()
         }
     }
 
@@ -190,7 +198,7 @@ private struct PathListCard: View {
                 HStack {
                     TextField("添加路径", text: $draft)
                         .textFieldStyle(.plain).padding(.horizontal, 12).frame(height: 32)
-                        .background(Capsule().fill(.white.opacity(0.07)))
+                        .background(Capsule().fill(Theme.primaryText.opacity(0.07)))
                         .onSubmit(add)
                     CircleIconButton(symbol: "folder.badge.plus", help: "选择文件夹") { choose() }
                 }
@@ -215,7 +223,7 @@ private struct PathListCard: View {
                             .accessibilityLabel("移除 \(entry)")
                         }
                         .padding(.leading, 12).padding(.trailing, 4).frame(height: 30)
-                        .background(Capsule().fill(.white.opacity(0.05)))
+                        .background(Capsule().fill(Theme.primaryText.opacity(0.05)))
                         .transition(.opacity.combined(with: .scale(scale: 0.96)))
                     }
                 }

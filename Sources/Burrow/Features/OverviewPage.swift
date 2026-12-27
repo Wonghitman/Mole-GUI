@@ -179,7 +179,7 @@ struct OverviewPage: View {
                 HStack { Text("CPU").cardTitle(); Spacer(); Text(s?.hardware?.cpu_model ?? "").caption().lineLimit(1) }
                     .frame(height: 24)
                 MetricValue(value: String(format: "%.0f", s?.cpu?.usage ?? 0), unit: "%", dot: 4.5, live: true)
-                BarSpark(values: s?.cpu?.per_core ?? [], color: .white, maxValue: 100)
+                BarSpark(values: s?.cpu?.per_core ?? [], color: Theme.primaryText, maxValue: 100)
                     .frame(height: 34)
                 Text("负载 \(String(format: "%.2f", s?.cpu?.load1 ?? 0)) · \(s?.procs ?? 0) 个进程").caption()
                 Spacer(minLength: 0)
@@ -254,7 +254,7 @@ struct OverviewPage: View {
                     HStack {
                         Text(p.name).font(.system(size: 13)).lineLimit(1)
                         Spacer()
-                        DotMeter(value: min(p.cpu / 100, 1), count: 16, color: p.cpu > 80 ? Glow.ember.color : .white)
+                        DotMeter(value: min(p.cpu / 100, 1), count: 16, color: p.cpu > 80 ? Glow.ember.color : Theme.primaryText)
                         Text(String(format: "%.0f%%", p.cpu)).font(.system(size: 12)).monospacedDigit()
                             .foregroundStyle(Theme.secondaryText).frame(width: 46, alignment: .trailing)
                     }
@@ -282,7 +282,7 @@ struct QuickAction: View {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(title).caption()
                         HStack(spacing: 8) {
-                            Text(value).font(.system(size: 20, weight: .semibold)).foregroundStyle(.white)
+                            Text(value).font(.system(size: 20, weight: .semibold)).foregroundStyle(Theme.primaryText)
                                 .monospacedDigit().contentTransition(.numericText())
                             if busy { PulseDot() }
                         }
@@ -290,8 +290,8 @@ struct QuickAction: View {
                     }
                     Spacer()
                     Image(systemName: "arrow.up.right")
-                        .font(.system(size: 13, weight: .bold)).foregroundStyle(.black)
-                        .frame(width: 32, height: 32).background(Circle().fill(.white))
+                        .font(.system(size: 13, weight: .bold)).foregroundStyle(Theme.inverse)
+                        .frame(width: 32, height: 32).background(Circle().fill(Theme.primaryText))
                 }
                 .frame(maxHeight: .infinity)
             }

@@ -9,11 +9,18 @@ struct BurrowApp: App {
     @AppStorage("showInMenuBar") private var showInMenuBar = true
     @AppStorage("showTrayMetrics") private var showTrayMetrics = true
 
+    @AppStorage("showTemperature") private var showTemperature = true
+    @AppStorage("showFan") private var showFan = true
+    private var options: TrayOptions {
+        showInMenuBar ? TrayOptions(metrics: showTrayMetrics, temperature: showTemperature, fan: showFan)
+                      : TrayOptions(metrics: false)
+    }
+
     var body: some Scene {
         // One window: reopening it from the menu bar brings back the same one.
         Window("Burrow", id: "main") {
             RootView()
-                .foregroundStyle(.white)
+                .foregroundStyle(Theme.primaryText)
                 .environmentObject(model)
                 .onAppear {
                     delegate.model = model
@@ -25,7 +32,7 @@ struct BurrowApp: App {
                     }
                 }
                 .frame(minWidth: 1080, minHeight: 700)
-                .preferredColorScheme(.dark)
+                .burrowAppearance()
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1280, height: 820)
@@ -45,21 +52,22 @@ struct BurrowApp: App {
         MenuBarExtra(isInserted: $showInMenuBar) {
             TrayView(model: model, sampler: model.traySampler, monitor: model.status, leftovers: model.leftovers)
         } label: {
-            TrayLabel(sampler: model.traySampler, live: showTrayMetrics)
+            TrayLabel(sampler: model.traySampler, options: options)
         }
         .menuBarExtraStyle(.window)
-        .onChange(of: showInMenuBar && showTrayMetrics, initial: true) { _, enabled in
-            model.traySampler.setEnabled(enabled)
+        .onChange(of: options, initial: true) { _, options in
+            model.traySampler.configure(options)
         }
     }
 }
 
 private struct TrayLabel: View {
     @ObservedObject var sampler: TraySampler
-    let live: Bool
+    let options: TrayOptions
 
     var body: some View {
-        Image(nsImage: live ? sampler.metrics.image : TrayIcon.image)
+        Image(nsImage: options.metrics || options.hasSensors
+              ? sampler.metrics.image(options: options, sensors: sampler.sensors) : TrayIcon.image)
     }
 }
 

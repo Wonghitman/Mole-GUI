@@ -6,6 +6,9 @@ import SwiftUI
 struct TrayView: View {
     @ObservedObject var model: AppModel
     @AppStorage("compactTheme") private var minimal = true
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @AppStorage("showTemperature") private var showTemperature = true
+    @AppStorage("showFan") private var showFan = true
     @ObservedObject var sampler: TraySampler
     @ObservedObject var monitor: StatusMonitor
     @ObservedObject var leftovers: LeftoverStore
@@ -16,7 +19,7 @@ struct TrayView: View {
         VStack(spacing: 12) {
             HStack(spacing: 8) {
                 Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 20, height: 20).accessibilityHidden(true)
-                Text("Burrow").foregroundStyle(.white).font(.system(size: 14, weight: .semibold))
+                Text("Burrow").foregroundStyle(Theme.primaryText).font(.system(size: 14, weight: .semibold))
                 Spacer()
                 if let score = s?.health_score {
                     Tag(text: "健康度 \(score)", color: score >= 70 ? (minimal ? Theme.mint : Theme.accent) : score >= 45 ? .orange : Theme.danger)
@@ -30,7 +33,20 @@ struct TrayView: View {
             HStack(spacing: 10) {
                 vital("CPU", value: sampler.metrics.cpu, fallback: s?.cpu?.usage, icon: "cpu", tint: Theme.mint)
                 vital("内存", value: sampler.metrics.memory, fallback: s?.memory?.used_percent,
-                      icon: "memorychip", tint: monitor.pressure == .critical ? Theme.danger : .cyan)
+                      icon: "memorychip", tint: monitor.pressure == .critical ? Theme.danger : Theme.sky)
+            }
+            if showTemperature || showFan {
+                HStack(spacing: 14) {
+                    if showTemperature {
+                        sensor("thermometer.medium", "CPU 温度", sampler.sensors.degrees)
+                    }
+                    if showTemperature && showFan { Divider().frame(height: 16) }
+                    if showFan {
+                        sensor("fan", "风扇", sampler.sensors.speed)
+                    }
+                }
+                .padding(.horizontal, 12).frame(height: 38)
+                .background(Theme.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
             Button { open(.overview) } label: {
                 HStack {
@@ -41,7 +57,7 @@ struct TrayView: View {
                     traffic("↓", sampler.metrics.download, \.rx_rate_mbs)
                 }
                 .padding(.horizontal, 12).frame(height: 38)
-                .background(Theme.surface, in: RoundedRectangle(cornerRadius: 10))
+                .background(Theme.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .contentShape(Rectangle())
             }.buttonStyle(.plain)
 
@@ -54,7 +70,7 @@ struct TrayView: View {
                     busy: model.installers.scanning, page: .installers)
             }
             .padding(6)
-            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.surface))
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.surface))
 
             HStack(spacing: 8) {
                 Button { open(nil) } label: { Text("打开 Burrow").frame(maxWidth: .infinity) }.buttonStyle(.pill)
@@ -70,20 +86,32 @@ struct TrayView: View {
                 } label: {
                     Image(systemName: "ellipsis").font(.system(size: 14, weight: .semibold))
                         .frame(width: 38, height: 38)
-                        .background(Circle().fill(.white.opacity(0.08)))
-                        .overlay(Circle().strokeBorder(.white.opacity(0.12)))
+                        .background(Circle().fill(Theme.primaryText.opacity(0.08)))
+                        .overlay(Circle().strokeBorder(Theme.primaryText.opacity(0.12)))
                         .contentShape(Circle())
                 }
                 .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
-                .foregroundStyle(.white)
+                .foregroundStyle(Theme.primaryText)
                 .accessibilityLabel("更多")
             }
         }
         .padding(14)
         .frame(width: 348)
-        .foregroundStyle(.white)
-        .background(minimal ? Theme.ink : Theme.background)
-        .preferredColorScheme(.dark)
+        .foregroundStyle(Theme.primaryText)
+        .background {
+            if reduceTransparency {
+                Theme.panel
+            } else {
+                // MenuBarExtra owns the corner mask and shadow. Extend only the glass
+                // past that mask so its highlight never draws a second rounded rim.
+                Theme.ink.opacity(0.16)
+                    .glassEffect(.regular, in: Rectangle())
+                    .padding(-16)
+                    .clipped()
+            }
+        }
+        .containerBackground(.clear, for: .window)
+        .burrowAppearance()
         .onAppear { monitor.acquire("tray") }
         .onDisappear { monitor.release("tray") }
     }
@@ -104,7 +132,7 @@ struct TrayView: View {
         let disk = s?.rootDisk
         let free = (disk?.total ?? 0) - (disk?.used ?? 0)
         let fraction = disk.map { Double($0.used) / Double(max($0.total, 1)) } ?? 0
-        return GlowCard(glow: .blue, style: .plain, padding: 15) {
+        return GlowCard(translucent: true, glow: .blue, style: .plain, padding: 15) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
                     Label("可用空间", systemImage: "internaldrive").font(.system(size: 13, weight: .medium))
@@ -127,7 +155,7 @@ struct TrayView: View {
     private func vital(_ title: String, value: String, fallback: Double?, icon: String, tint: Color) -> some View {
         let number = Double(value.dropLast()) ?? fallback
         return Button { open(.overview) } label: {
-            GlowCard(glow: .graphite, style: .plain, padding: 13) {
+            GlowCard(translucent: true, glow: .graphite, style: .plain, padding: 13) {
                 VStack(alignment: .leading, spacing: 8) {
                     Label(title, systemImage: icon).font(.system(size: 12, weight: .medium)).foregroundStyle(tint)
                     MetricValue(value: number.map { String(format: "%.0f", $0) } ?? "-", unit: "%", dot: 3, live: true)
@@ -139,11 +167,20 @@ struct TrayView: View {
         .accessibilityHint("打开概览")
     }
 
+    private func sensor(_ icon: String, _ name: String, _ value: String) -> some View {
+        HStack(spacing: 5) {
+            Image(systemName: icon).foregroundStyle(Theme.mint)
+            Text(name).foregroundStyle(Theme.secondaryText)
+            Spacer(minLength: 2)
+            Text(value).fontDesign(.monospaced)
+        }.font(.system(size: 12, weight: .medium)).lineLimit(1).frame(maxWidth: .infinity)
+    }
+
     private func traffic(_ arrow: String, _ rate: String, _ key: KeyPath<SystemStatus.Network, Double?>) -> some View {
         let fallback = monitor.status?.network?.compactMap { $0[keyPath: key] }.reduce(0, +)
         let text = rate == "–" ? fallback.map { TraySample.rate($0 * 1_000_000) } ?? "–" : rate
         return HStack(spacing: 4) {
-            Text(arrow).foregroundStyle(arrow == "↑" ? Theme.mint : .cyan)
+            Text(arrow).foregroundStyle(arrow == "↑" ? Theme.mint : Theme.sky)
             Text(text).font(.system(size: 12, weight: .medium, design: .monospaced))
         }.frame(width: 102, alignment: .trailing)
     }
@@ -183,7 +220,7 @@ private struct TrayRow: View {
         HStack(spacing: 8) {
             Button(action: action) {
                 HStack(spacing: 8) {
-                    Text(title).font(.system(size: 13)).foregroundStyle(.white)
+                    Text(title).font(.system(size: 13)).foregroundStyle(Theme.primaryText)
                     Spacer()
                     if busy { PulseDot() }
                     Text(value).font(.system(size: 13, weight: .medium)).monospacedDigit().foregroundStyle(Theme.secondaryText)
@@ -204,7 +241,7 @@ private struct TrayRow: View {
         }
         .padding(.horizontal, 10)
         .frame(height: 34)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.white.opacity(hover ? 0.07 : 0)))
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.primaryText.opacity(hover ? 0.07 : 0)))
         .animation(Motion.quick, value: hover)
     }
 

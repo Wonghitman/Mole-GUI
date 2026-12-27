@@ -90,7 +90,7 @@ struct RunSheet: View {
                         SecureField("密码", text: $password)
                             .textFieldStyle(.plain)
                             .padding(.horizontal, 14).frame(height: 36)
-                            .background(Capsule().fill(.black.opacity(0.45)))
+                            .background(Capsule().fill(Theme.surface))
                             .focused($passwordFocused)
                             .onSubmit(sendPassword)
                         Button("Continue", action: sendPassword).buttonStyle(.pill)
@@ -295,7 +295,7 @@ private struct RunActivity: View {
                 if let pos = progress.position, pos.of > 1, !finished {
                     VStack(alignment: .trailing, spacing: 12) {
                         Text("项目").caption()
-                        DotMatrixText(text: "\(pos.at)/\(pos.of)", dot: 3.5, color: .white.opacity(0.8))
+                        DotMatrixText(text: "\(pos.at)/\(pos.of)", dot: 3.5, color: Theme.primaryText.opacity(0.8))
                     }
                 }
             }
@@ -444,7 +444,7 @@ private struct StepRow: View {
             .frame(width: 18)
             VStack(alignment: .leading, spacing: 2) {
                 Text(step.name).font(.system(size: 13, weight: .medium)).lineLimit(1)
-                    .foregroundStyle(review ? Theme.secondaryText : upcoming && !current ? Theme.tertiaryText : .white)
+                    .foregroundStyle(review ? Theme.secondaryText : upcoming && !current ? Theme.tertiaryText : Theme.primaryText)
                     .shimmer(current)
                 if !detail.isEmpty { Text(detail).caption().lineLimit(1) }
             }
@@ -477,7 +477,7 @@ private struct LogLine: View {
             Text(icon).foregroundStyle(iconColor).frame(width: 12)
             Text(body(of: text))
                 .font(.system(size: 12.5, design: .monospaced))
-                .foregroundStyle(text.hasPrefix("➤") ? .white : Theme.secondaryText)
+                .foregroundStyle(text.hasPrefix("➤") ? Theme.primaryText : Theme.secondaryText)
                 .fontWeight(text.hasPrefix("➤") ? .semibold : .regular)
                 .lineLimit(2)
                 .textSelection(.enabled)
@@ -493,7 +493,7 @@ private struct LogLine: View {
         switch text.first {
         case "✓": Theme.accent
         case "✗": Theme.danger
-        case "→": .white.opacity(0.7)
+        case "→": Theme.primaryText.opacity(0.7)
         default: Theme.tertiaryText
         }
     }

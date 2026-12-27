@@ -293,7 +293,7 @@ struct AnalyzePage: View {
                     .overlay {
                         if map.loading, !map.remeasuring {
                             VStack(spacing: 10) {
-                                ProgressView().tint(.white)
+                                ProgressView().tint(Theme.primaryText)
                                 Text("正在计算“\(currentName)”的大小…").font(.system(size: 13, weight: .medium))
                                 HStack(spacing: 4) { Text("大型文件夹需要一些时间 ·"); Elapsed(since: map.startedAt) }.caption()
                             }
@@ -341,8 +341,8 @@ struct AnalyzePage: View {
                                 HStack {
                                     Text(entry.name).cardTitle()
                                     Spacer()
-                                    Image(systemName: "arrow.up.right").font(.system(size: 11, weight: .bold)).foregroundStyle(.black)
-                                        .frame(width: 26, height: 26).background(Circle().fill(.white))
+                                    Image(systemName: "arrow.up.right").font(.system(size: 11, weight: .bold)).foregroundStyle(Theme.inverse)
+                                        .frame(width: 26, height: 26).background(Circle().fill(Theme.primaryText))
                                 }
                                 MetricValue(value: entry.size.metric.value, unit: entry.size.metric.unit, dot: 5)
                                 Text(Self.placeLabel(entry.path)).caption().lineLimit(1)
@@ -403,14 +403,14 @@ struct AnalyzePage: View {
     private var breadcrumb: some View {
         HStack(spacing: 6) {
             Button("这台 Mac") { map.jump(to: nil) }.buttonStyle(.plain)
-                .foregroundStyle(map.trail.isEmpty ? .white : Theme.secondaryText)
+                .foregroundStyle(map.trail.isEmpty ? Theme.primaryText : Theme.secondaryText)
             ForEach(Array(map.trail.enumerated()), id: \.offset) { i, path in
                 Image(systemName: "chevron.right").font(.system(size: 10)).foregroundStyle(Theme.tertiaryText)
                 Button((path as NSString).lastPathComponent.isEmpty ? path : (path as NSString).lastPathComponent) {
                     map.back(to: i)
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(i == map.trail.count - 1 ? .white : Theme.secondaryText)
+                .foregroundStyle(i == map.trail.count - 1 ? Theme.primaryText : Theme.secondaryText)
             }
             Spacer()
             if map.remeasuring {

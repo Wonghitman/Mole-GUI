@@ -103,33 +103,77 @@ struct TraySample {
 struct TrayMetrics: Equatable {
     var cpu = "–", memory = "–", upload = "–", download = "–"
 
-    var image: NSImage {
-        let image = NSImage(size: NSSize(width: 124, height: 22), flipped: false) { _ in
+    func image(options: TrayOptions, sensors: SensorValues) -> NSImage {
+        let offset: CGFloat = options.metrics ? 124 : 0
+        let image = NSImage(size: NSSize(width: offset + (options.hasSensors ? 64 : 0), height: 22), flipped: false) { _ in
             func draw(_ text: String, _ x: CGFloat, _ y: CGFloat, _ size: CGFloat, right: Bool = false) {
                 let font = NSFont.monospacedDigitSystemFont(ofSize: size, weight: .semibold)
                 let line = NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: NSColor.black])
                 let w = line.size().width
                 line.draw(at: NSPoint(x: (x - (right ? w : w / 2)).rounded(), y: y - 1))
             }
-            draw("CPU", 15, 11, 9)
-            draw(cpu, 15, 0, 10)
-            draw("MEM", 49, 11, 9)
-            draw(memory, 49, 0, 10)
-            draw("↑", 71, 11, 10)
-            draw("↓", 71, 0, 10)
-            draw(upload, 123, 11, 9.5, right: true)
-            draw(download, 123, 0, 9.5, right: true)
+            if options.metrics {
+                draw("CPU", 15, 11, 9)
+                draw(cpu, 15, 0, 10)
+                draw("MEM", 49, 11, 9)
+                draw(memory, 49, 0, 10)
+                draw("↑", 71, 11, 10)
+                draw("↓", 71, 0, 10)
+                draw(upload, 123, 11, 9.5, right: true)
+                draw(download, 123, 0, 9.5, right: true)
+            }
+            if options.hasSensors {
+                let x = offset + 33
+                if options.temperature && options.fan {
+                    draw(sensors.degrees, x, 11, 10)
+                    draw(sensors.speed, x, 0, 9.5)
+                } else {
+                    draw(options.temperature ? "CPU" : "FAN", x, 11, 9)
+                    draw(options.temperature ? sensors.degrees : sensors.speed, x, 0, 10)
+                }
+            }
             return true
         }
         image.isTemplate = true
-        image.accessibilityDescription = "Burrow，CPU \(cpu)，内存 \(memory)，上传 \(upload)，下载 \(download)"
+        var labels = ["Burrow"]
+        if options.metrics { labels.append("CPU \(cpu)，内存 \(memory)，上传 \(upload)，下载 \(download)") }
+        if options.temperature { labels.append("CPU 温度 \(sensors.degrees)") }
+        if options.fan { labels.append("风扇转速 \(sensors.speed)") }
+        image.accessibilityDescription = labels.joined(separator: "，")
         return image
     }
+}
+
+struct TrayOptions: Equatable {
+    var metrics = true
+    var temperature = false
+    var fan = false
+    var hasSensors: Bool { temperature || fan }
 }
 
 @MainActor
 final class TraySampler: ObservableObject {
     @Published private(set) var metrics = TrayMetrics()
+    @Published private(set) var sensors = SensorValues()
+    private var sensorTask: Task<Void, Never>?
+
+    func configure(_ options: TrayOptions) {
+        setEnabled(options.metrics)
+        sensorTask?.cancel()
+        sensorTask = nil
+        sensors = SensorValues()
+        guard options.hasSensors else { return }
+        sensorTask = Task { [weak self] in
+            while !Task.isCancelled {
+                let next = await HardwareSensors.sample(cpu: options.temperature, fan: options.fan)
+                guard !Task.isCancelled, self != nil else { return }
+                if self?.sensors != next { self?.sensors = next }
+                do { try await Task.sleep(for: .seconds(4), tolerance: .milliseconds(400)) }
+                catch { return }
+            }
+        }
+    }
+
     private var task: Task<Void, Never>?
 
     func setEnabled(_ enabled: Bool) {

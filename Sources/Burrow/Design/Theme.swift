@@ -17,18 +17,52 @@ enum Glow: CaseIterable {
     }
 }
 
+enum AppearanceMode: String {
+    case system, light, dark
+    var scheme: ColorScheme? {
+        switch self {
+        case .system: nil
+        case .light: .light
+        case .dark: .dark
+        }
+    }
+}
+
+private struct BurrowAppearance: ViewModifier {
+    @AppStorage("appearanceMode") private var mode: AppearanceMode = .dark
+    @Environment(\.colorScheme) private var system
+    func body(content: Content) -> some View {
+        content.environment(\.colorScheme, mode.scheme ?? system)
+            .preferredColorScheme(mode.scheme)
+    }
+}
+
+extension View {
+    func burrowAppearance() -> some View { modifier(BurrowAppearance()) }
+}
+
 enum Theme {
-    static let ink = Color(red: 0.055, green: 0.067, blue: 0.086)
-    static let panel = Color(red: 0.092, green: 0.107, blue: 0.132)
-    static let mint = Color(red: 0.38, green: 0.87, blue: 0.76)
-    static let background = Color(red: 0.02, green: 0.02, blue: 0.03)
-    static let surface = Color.white.opacity(0.05)
-    static let hairline = Color.white.opacity(0.09)
-    static let primaryText = Color.white
-    static let secondaryText = Color.white.opacity(0.72)
-    static let tertiaryText = Color.white.opacity(0.55)
-    static let accent = Color(red: 0.84, green: 0.96, blue: 0.35)
-    static let danger = Color(red: 1.0, green: 0.42, blue: 0.38)
+    private static func adaptive(_ light: UInt32, _ dark: UInt32) -> Color {
+        Color(nsColor: NSColor(name: nil) { appearance in
+            let hex = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light
+            return NSColor(srgbRed: CGFloat(hex >> 16) / 255, green: CGFloat((hex >> 8) & 255) / 255,
+                           blue: CGFloat(hex & 255) / 255, alpha: 1)
+        })
+    }
+    static let ink = adaptive(0xF4F6F9, 0x0E1116)
+    static let panel = adaptive(0xFFFFFF, 0x171B22)
+    static let mint = adaptive(0x007462, 0x61DEC2)
+    static let sky = adaptive(0x006E99, 0x55C8F4)
+    static let background = adaptive(0xF5F7FA, 0x050508)
+    static let sidebar = adaptive(0xE9EEF3, 0x080A0E)
+    static let primaryText = adaptive(0x14202D, 0xFFFFFF)
+    static let inverse = adaptive(0xFFFFFF, 0x050508)
+    static let surface = primaryText.opacity(0.055)
+    static let hairline = primaryText.opacity(0.11)
+    static let secondaryText = primaryText.opacity(0.74)
+    static let tertiaryText = primaryText.opacity(0.59)
+    static let accent = adaptive(0x437307, 0xD6F559)
+    static let danger = adaptive(0xBC292D, 0xFF6B61)
     static let radius: CGFloat = 30
 }
 
@@ -37,6 +71,8 @@ enum Theme {
 enum GlowStyle { case rim, core, plain }
 
 struct GlowCard<Content: View>: View {
+    @Environment(\.colorScheme) private var scheme
+    var translucent = false
     var glow: Glow = .graphite
     var style: GlowStyle = .core
     var padding: CGFloat = 22
@@ -50,16 +86,18 @@ struct GlowCard<Content: View>: View {
             .padding(padding)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background {
-                if minimal { Theme.panel }
+                if translucent { Theme.primaryText.opacity(0.052) }
+                else if minimal { Theme.panel }
+                else if scheme == .light { Theme.panel.overlay(glow.color.opacity(0.08)) }
                 else { GlowSurface(glow: glow, style: style, busy: busy) }
             }
-            .clipShape(RoundedRectangle(cornerRadius: minimal ? 14 : Theme.radius, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: minimal || translucent ? 14 : Theme.radius, style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: minimal ? 14 : Theme.radius, style: .continuous)
-                    .strokeBorder(LinearGradient(colors: minimal ? [Theme.hairline, Theme.hairline] : [.white.opacity(0.22), .white.opacity(0.03), .white.opacity(0.08)],
+                RoundedRectangle(cornerRadius: minimal || translucent ? 14 : Theme.radius, style: .continuous)
+                    .strokeBorder(LinearGradient(colors: minimal || translucent ? [Theme.hairline, Theme.hairline] : [Theme.primaryText.opacity(0.22), Theme.primaryText.opacity(0.03), Theme.primaryText.opacity(0.08)],
                                                  startPoint: .top, endPoint: .bottom), lineWidth: 1)
             }
-            .shadow(color: minimal || style == .plain ? .clear : glow.color.opacity(0.22), radius: 28, y: 10)
+            .shadow(color: minimal || translucent || scheme == .light || style == .plain ? .clear : glow.color.opacity(0.22), radius: 28, y: 10)
             .accessibilityElement(children: .contain)
             .reveal()
     }
@@ -215,8 +253,8 @@ struct PillButtonStyle: ButtonStyle {
 
     private var fill: Color {
         switch kind {
-        case .primary: .white
-        case .secondary: .white.opacity(0.08)
+        case .primary: Theme.primaryText
+        case .secondary: Theme.primaryText.opacity(0.08)
         case .danger: Theme.danger.opacity(0.9)
         }
     }
@@ -235,10 +273,10 @@ private struct PillBody: View {
             .font(.system(size: compact ? 12 : 13, weight: .semibold))
             .padding(.horizontal, compact ? 12 : 18)
             .frame(height: compact ? 24 : 36)
-            .foregroundStyle(kind == .primary ? Color.black : Color.white)
+            .foregroundStyle(kind == .primary ? Theme.inverse : Theme.primaryText)
             .background {
                 Capsule().fill(fill)
-                if kind == .secondary { Pill().strokeBorder(.white.opacity(0.14), lineWidth: 1) }
+                if kind == .secondary { Pill().strokeBorder(Theme.primaryText.opacity(0.14), lineWidth: 1) }
             }
             .brightness(hover && enabled ? (kind == .primary ? -0.06 : 0.06) : 0)
             .opacity(!enabled ? 0.38 : configuration.isPressed ? 0.75 : 1)
@@ -268,12 +306,12 @@ struct CircleIconButton: View {
             Image(systemName: symbol)
                 .font(.system(size: 14, weight: .medium))
                 .frame(width: 38, height: 38)
-                .background(Circle().fill(.white.opacity(hover && enabled ? 0.14 : 0.08)))
-                .overlay(Circle().strokeBorder(.white.opacity(0.12)))
+                .background(Circle().fill(Theme.primaryText.opacity(hover && enabled ? 0.14 : 0.08)))
+                .overlay(Circle().strokeBorder(Theme.primaryText.opacity(0.12)))
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .foregroundStyle(.white)
+        .foregroundStyle(Theme.primaryText)
         .opacity(enabled ? 1 : 0.4)
         .onHover { hover = $0 }
         .animation(Motion.quick, value: hover)
@@ -294,9 +332,9 @@ struct PillPicker<Value: Hashable>: View {
                 let on = selection == value
                 Button { withAnimation(Motion.quick) { selection = value } } label: {
                     Text(title).font(.system(size: 12.5, weight: on ? .semibold : .regular))
-                        .foregroundStyle(on ? Color.black : .white.opacity(0.75))
+                        .foregroundStyle(on ? Theme.inverse : Theme.primaryText.opacity(0.75))
                         .padding(.horizontal, 14).frame(height: 30)
-                        .background { if on { Capsule().fill(.white).matchedGeometryEffect(id: "pill", in: pill) } }
+                        .background { if on { Capsule().fill(Theme.primaryText).matchedGeometryEffect(id: "pill", in: pill) } }
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
@@ -304,7 +342,7 @@ struct PillPicker<Value: Hashable>: View {
             }
         }
         .padding(4)
-        .background(Capsule().fill(.white.opacity(0.07)))
+        .background(Capsule().fill(Theme.primaryText.opacity(0.07)))
         .overlay(Pill().strokeBorder(Theme.hairline))
     }
 }
@@ -312,7 +350,7 @@ struct PillPicker<Value: Hashable>: View {
 /// A small rounded tag ("Would clean", "Admin", "Skipped").
 struct Tag: View {
     let text: String
-    var color: Color = .white
+    var color: Color = Theme.primaryText
 
     var body: some View {
         Text(text)

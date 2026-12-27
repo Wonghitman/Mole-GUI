@@ -65,7 +65,7 @@ struct PageHeader: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(page.title).font(.system(size: 34, weight: .semibold)).foregroundStyle(.white)
+            Text(page.title).font(.system(size: 34, weight: .semibold)).foregroundStyle(Theme.primaryText)
             Text(page.subtitle).font(.system(size: 14)).foregroundStyle(Theme.secondaryText)
         }
     }
@@ -100,7 +100,7 @@ struct Sidebar: View {
         .padding(.horizontal, 12)
         .frame(width: 210)
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(Color.black.opacity(0.35))
+        .background(Theme.sidebar)
         .overlay(alignment: .trailing) { Rectangle().fill(Theme.hairline).frame(width: 1) }
     }
 }
@@ -127,12 +127,12 @@ private struct SidebarItem: View {
             }
             .padding(.horizontal, 12)
             .frame(height: 36)
-            .foregroundStyle(selected ? Color.black : Color.white.opacity(hover ? 0.95 : 0.7))
+            .foregroundStyle(selected ? Theme.inverse : Theme.primaryText.opacity(hover ? 0.95 : 0.7))
             .background {
                 if selected {
-                    Capsule().fill(.white).matchedGeometryEffect(id: "pill", in: namespace)
+                    Capsule().fill(Theme.primaryText).matchedGeometryEffect(id: "pill", in: namespace)
                 } else if hover {
-                    Capsule().fill(.white.opacity(0.06))
+                    Capsule().fill(Theme.primaryText.opacity(0.06))
                 }
             }
             .contentShape(Capsule())
