@@ -16,7 +16,7 @@ struct SensorTests {
         let metrics = TrayMetrics()
         let base = metrics.image(options: TrayOptions(), sensors: data)
         #expect(base.size.width == 124)
-        let temperature = metrics.image(options: .init(metrics: false, temperature: true), sensors: data)
+        let temperature = metrics.image(options: .init(cpu: false, memory: false, network: false, temperature: true), sensors: data)
         #expect(temperature.size.width == 64)
         #expect(temperature.accessibilityDescription?.contains("43°C") == true)
         #expect(temperature.accessibilityDescription?.contains("RPM") == false)

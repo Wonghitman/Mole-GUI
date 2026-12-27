@@ -13,7 +13,7 @@ struct TraySample {
     let memory: Double?
     let links: [UInt16: Traffic]?
 
-    static func read() -> Self {
+    static func read(_ options: TrayOptions) -> Self {
         var cpu = host_cpu_load_info()
         var vm = vm_statistics64()
         func readHost<T>(_ flavor: Int32, _ result: inout T) -> Bool {
@@ -24,17 +24,17 @@ struct TraySample {
                 }
             }
         }
-        let validCPU = readHost(HOST_CPU_LOAD_INFO, &cpu)
+        let validCPU = options.cpu && readHost(HOST_CPU_LOAD_INFO, &cpu)
         let t = cpu.cpu_ticks
         var memory: Double?
-        if readHost(HOST_VM_INFO64, &vm) {
+        if options.memory && readHost(HOST_VM_INFO64, &vm) {
             // Physical footprint excluding reclaimable file cache and purgeable pages.
             let pages = Double(vm.internal_page_count) - Double(vm.purgeable_count)
                 + Double(vm.wire_count) + Double(vm.compressor_page_count)
             memory = pages * Double(vm_kernel_page_size) / Double(ProcessInfo.processInfo.physicalMemory)
         }
         return Self(time: ProcessInfo.processInfo.systemUptime,
-                    ticks: validCPU ? [t.0, t.1, t.2, t.3] : [], memory: memory, links: interfaces())
+                    ticks: validCPU ? [t.0, t.1, t.2, t.3] : [], memory: memory, links: options.network ? interfaces() : nil)
     }
 
     /// 64-bit link counters. Count Ethernet and Wi-Fi once, excluding tunnel/loopback copies.
@@ -104,7 +104,9 @@ struct TrayMetrics: Equatable {
     var cpu = "–", memory = "–", upload = "–", download = "–"
 
     func image(options: TrayOptions, sensors: SensorValues) -> NSImage {
-        let offset: CGFloat = options.metrics ? 124 : 0
+        let memoryStart: CGFloat = options.cpu ? 33 : 0
+        let networkStart = memoryStart + (options.memory ? 33 : 0)
+        let offset = networkStart + (options.network ? 58 : 0)
         let image = NSImage(size: NSSize(width: offset + (options.hasSensors ? 64 : 0), height: 22), flipped: false) { _ in
             func draw(_ text: String, _ x: CGFloat, _ y: CGFloat, _ size: CGFloat, right: Bool = false) {
                 let font = NSFont.monospacedDigitSystemFont(ofSize: size, weight: .semibold)
@@ -112,15 +114,19 @@ struct TrayMetrics: Equatable {
                 let w = line.size().width
                 line.draw(at: NSPoint(x: (x - (right ? w : w / 2)).rounded(), y: y - 1))
             }
-            if options.metrics {
+            if options.cpu {
                 draw("CPU", 15, 11, 9)
                 draw(cpu, 15, 0, 10)
-                draw("MEM", 49, 11, 9)
-                draw(memory, 49, 0, 10)
-                draw("↑", 71, 11, 10)
-                draw("↓", 71, 0, 10)
-                draw(upload, 123, 11, 9.5, right: true)
-                draw(download, 123, 0, 9.5, right: true)
+            }
+            if options.memory {
+                draw("MEM", memoryStart + 16, 11, 9)
+                draw(memory, memoryStart + 16, 0, 10)
+            }
+            if options.network {
+                draw("↑", networkStart + 5, 11, 10)
+                draw("↓", networkStart + 5, 0, 10)
+                draw(upload, offset - 1, 11, 9.5, right: true)
+                draw(download, offset - 1, 0, 9.5, right: true)
             }
             if options.hasSensors {
                 let x = offset + 33
@@ -136,7 +142,9 @@ struct TrayMetrics: Equatable {
         }
         image.isTemplate = true
         var labels = ["Burrow"]
-        if options.metrics { labels.append("CPU \(cpu)，内存 \(memory)，上传 \(upload)，下载 \(download)") }
+        if options.cpu { labels.append("CPU \(cpu)") }
+        if options.memory { labels.append("内存 \(memory)") }
+        if options.network { labels.append("上传 \(upload)，下载 \(download)") }
         if options.temperature { labels.append("CPU 温度 \(sensors.degrees)") }
         if options.fan { labels.append("风扇转速 \(sensors.speed)") }
         image.accessibilityDescription = labels.joined(separator: "，")
@@ -145,7 +153,12 @@ struct TrayMetrics: Equatable {
 }
 
 struct TrayOptions: Equatable {
-    var metrics = true
+    static let legacyDefault = UserDefaults.standard.object(forKey: "showTrayMetrics") as? Bool ?? true
+    static let off = TrayOptions(cpu: false, memory: false, network: false)
+    var cpu = true
+    var memory = true
+    var network = true
+    var hasMetrics: Bool { cpu || memory || network }
     var temperature = false
     var fan = false
     var hasSensors: Bool { temperature || fan }
@@ -158,7 +171,7 @@ final class TraySampler: ObservableObject {
     private var sensorTask: Task<Void, Never>?
 
     func configure(_ options: TrayOptions) {
-        setEnabled(options.metrics)
+        configureMetrics(options)
         sensorTask?.cancel()
         sensorTask = nil
         sensors = SensorValues()
@@ -176,18 +189,18 @@ final class TraySampler: ObservableObject {
 
     private var task: Task<Void, Never>?
 
-    func setEnabled(_ enabled: Bool) {
+    private func configureMetrics(_ options: TrayOptions) {
         task?.cancel()
         task = nil
         metrics = TrayMetrics()
-        guard enabled else { return }
+        guard options.hasMetrics else { return }
         task = Task { [weak self] in
-            var previous = TraySample.read()
+            var previous = TraySample.read(options)
             while !Task.isCancelled {
                 do { try await Task.sleep(for: .seconds(2), tolerance: .milliseconds(200)) }
                 catch { return }
                 guard let self else { return }
-                let current = TraySample.read()
+                let current = TraySample.read(options)
                 let next = current.display(since: previous)
                 if metrics != next { metrics = next }
                 previous = current

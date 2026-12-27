@@ -27,12 +27,33 @@ struct TrayMetricsTests {
 
     @MainActor @Test func disablingClearsAndStopsSamples() async throws {
         let sampler = TraySampler()
-        sampler.setEnabled(true)
+        sampler.configure(.init())
         try await Task.sleep(for: .seconds(3))
         #expect(sampler.metrics.cpu != "–")
         #expect(sampler.metrics.memory != "–")
-        sampler.setEnabled(false)
+        sampler.configure(.off)
         try await Task.sleep(for: .seconds(3))
         #expect(sampler.metrics == TrayMetrics())
+    }
+}
+
+extension TrayMetricsTests {
+    @MainActor @Test func independentColumns() {
+        for mask in 0..<8 {
+            let options = TrayOptions(cpu: mask & 1 != 0, memory: mask & 2 != 0, network: mask & 4 != 0)
+            #expect(options.hasMetrics == (mask != 0))
+            let sample = TraySample.read(options)
+            if !options.cpu { #expect(sample.ticks.isEmpty) }
+            if !options.memory { #expect(sample.memory == nil) }
+            if !options.network { #expect(sample.links == nil) }
+            guard options.hasMetrics else { continue }
+            let image = TrayMetrics().image(options: options, sensors: SensorValues())
+            let width = (options.cpu ? 33 : 0) + (options.memory ? 33 : 0) + (options.network ? 58 : 0)
+            #expect(Int(image.size.width) == width)
+            let label = image.accessibilityDescription ?? ""
+            #expect(label.contains("CPU") == options.cpu)
+            #expect(label.contains("内存") == options.memory)
+            #expect(label.contains("下载") == options.network)
+        }
     }
 }

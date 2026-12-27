@@ -45,7 +45,9 @@ struct SettingsPage: View {
     @ViewState private var touchID: Bool? = SettingsPage.knownTouchID
     @AppStorage(RemovalWatcher.enabledKey) private var offerLeftovers = true
     @AppStorage("showInMenuBar") private var showInMenuBar = true
-    @AppStorage("showTrayMetrics") private var showTrayMetrics = true
+    @AppStorage("showTrayCPU") private var showTrayCPU = TrayOptions.legacyDefault
+    @AppStorage("showTrayMemory") private var showTrayMemory = TrayOptions.legacyDefault
+    @AppStorage("showTrayNetwork") private var showTrayNetwork = TrayOptions.legacyDefault
     @AppStorage("showTemperature") private var showTemperature = true
     @AppStorage("showFan") private var showFan = true
     @AppStorage("appearanceMode") private var appearance: AppearanceMode = .dark
@@ -111,7 +113,8 @@ struct SettingsPage: View {
                 GlowCard(glow: .graphite, style: .plain) {
                     VStack(alignment: .leading, spacing: 10) {
                         Text("关于 Burrow").cardTitle()
-                        Text("基于 Mole \(Mole.version) 的开源 macOS 清理工具。清理、卸载、优化、瘦身和批量移除构建目录由 Mole 执行安全检查。所选安装包、单个构建目录及磁盘分析中的文件将移到废纸篓。").caption()
+                        EngineUpdateView()
+                        Text("清理、卸载、优化、瘦身和批量移除构建目录由 Mole 执行安全检查。所选安装包、单个构建目录及磁盘分析中的文件将移到废纸篓。").caption()
                         Text("遵循 GPL-3.0 协议，Mole 由 tw93 开发。").caption()
                         Spacer(minLength: 0)
                         HStack {
@@ -131,9 +134,19 @@ struct SettingsPage: View {
                 GlowCard(glow: .blue, style: .plain) {
                     VStack(alignment: .leading, spacing: 10) {
                         Label("菜单栏监控", systemImage: "menubar.rectangle").cardTitle()
-                        settingSwitch("显示 CPU、内存和网速", isOn: $showTrayMetrics)
-                        settingSwitch("CPU 温度", isOn: $showTemperature)
-                        settingSwitch("风扇转速", isOn: $showFan)
+                        Grid(horizontalSpacing: 22, verticalSpacing: 10) {
+                            GridRow {
+                                settingSwitch("CPU 使用率", isOn: $showTrayCPU)
+                                settingSwitch("CPU 温度", isOn: $showTemperature)
+                            }
+                            GridRow {
+                                settingSwitch("内存使用率", isOn: $showTrayMemory)
+                                settingSwitch("风扇转速", isOn: $showFan)
+                            }
+                            GridRow {
+                                settingSwitch("实时网速", isOn: $showTrayNetwork)
+                            }
+                        }
                         Text("显示 CPU 传感器均温和最高风扇转速。无读数时显示 –。").caption()
                     }.disabled(!showInMenuBar)
                 }
@@ -246,6 +259,45 @@ private struct PathListCard: View {
         if panel.runModal() == .OK, let url = panel.url {
             draft = url.path
             add()
+        }
+    }
+}
+
+private struct EngineUpdateView: View {
+    @ViewState private var checking = false
+    @ViewState private var result: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("内置 Mole \(Mole.version)").font(.system(size: 13, weight: .medium))
+                Spacer()
+                Button(checking ? "正在检查…" : "检查 Mole 更新") {
+                    checking = true
+                    result = nil
+                    Task { @MainActor in
+                        defer { checking = false }
+                        do {
+                            if let version = try await MoleRelease.check() {
+                                result = "发现新版 \(version)，需随 Burrow 更新"
+                            } else {
+                                result = "内置引擎已是最新版本"
+                            }
+                        } catch {
+                            result = "检查失败，请稍后重试"
+                        }
+                    }
+                }
+                .buttonStyle(.pillSecondary)
+                .disabled(checking)
+            }
+            if let result {
+                HStack {
+                    Text(result).caption()
+                    Link("发布说明 ↗", destination: URL(string: "https://github.com/tw93/Mole/releases/latest")!)
+                        .font(.system(size: 12))
+                }
+            }
         }
     }
 }

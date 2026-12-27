@@ -7,13 +7,16 @@ struct BurrowApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
     @StateObject private var model = AppModel()
     @AppStorage("showInMenuBar") private var showInMenuBar = true
-    @AppStorage("showTrayMetrics") private var showTrayMetrics = true
+    @AppStorage("showTrayCPU") private var showTrayCPU = TrayOptions.legacyDefault
+    @AppStorage("showTrayMemory") private var showTrayMemory = TrayOptions.legacyDefault
+    @AppStorage("showTrayNetwork") private var showTrayNetwork = TrayOptions.legacyDefault
 
     @AppStorage("showTemperature") private var showTemperature = true
     @AppStorage("showFan") private var showFan = true
     private var options: TrayOptions {
-        showInMenuBar ? TrayOptions(metrics: showTrayMetrics, temperature: showTemperature, fan: showFan)
-                      : TrayOptions(metrics: false)
+        showInMenuBar ? TrayOptions(cpu: showTrayCPU, memory: showTrayMemory, network: showTrayNetwork,
+                                   temperature: showTemperature, fan: showFan)
+                      : .off
     }
 
     var body: some Scene {
@@ -39,7 +42,7 @@ struct BurrowApp: App {
         .commands {
             CommandGroup(replacing: .newItem) {}
             CommandGroup(after: .appInfo) {
-                Button("检查更新…") { delegate.updater?.checkForUpdates(nil) }
+                Button("检查 Burrow 更新…") { delegate.updater?.checkForUpdates(nil) }
             }
             CommandMenu("前往") {
                 ForEach(Page.allCases) { page in
@@ -66,7 +69,7 @@ private struct TrayLabel: View {
     let options: TrayOptions
 
     var body: some View {
-        Image(nsImage: options.metrics || options.hasSensors
+        Image(nsImage: options.hasMetrics || options.hasSensors
               ? sampler.metrics.image(options: options, sensors: sampler.sensors) : TrayIcon.image)
     }
 }
