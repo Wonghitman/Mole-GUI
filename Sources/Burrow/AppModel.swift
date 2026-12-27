@@ -7,16 +7,16 @@ enum Page: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .overview: "概览"
-        case .clean: "清理"
-        case .uninstall: "卸载"
-        case .optimize: "优化"
-        case .analyze: "磁盘分析"
-        case .projects: "开发项目"
-        case .installers: "安装包"
-        case .slim: "应用瘦身"
-        case .history: "操作记录"
-        case .settings: "设置"
+        case .overview: tr("Overview", "概览")
+        case .clean: tr("Clean", "清理")
+        case .uninstall: tr("Uninstall", "卸载")
+        case .optimize: tr("Optimize", "优化")
+        case .analyze: tr("Disk Map", "磁盘分析")
+        case .projects: tr("Projects", "开发项目")
+        case .installers: tr("Installers", "安装包")
+        case .slim: tr("Slim Apps", "应用瘦身")
+        case .history: tr("History", "操作记录")
+        case .settings: tr("Settings", "设置")
         }
     }
 
@@ -47,16 +47,16 @@ enum Page: String, CaseIterable, Identifiable {
 
     var subtitle: String {
         switch self {
-        case .overview: "查看这台 Mac 的实时状态"
-        case .clean: "清理缓存、日志和已卸载应用的残留文件"
-        case .uninstall: "卸载应用并清理关联文件"
-        case .optimize: "刷新系统缓存和服务"
-        case .analyze: "查看文件与文件夹占用的空间"
-        case .projects: "清理闲置项目中可重新生成的构建目录"
-        case .installers: "查找不再需要的磁盘映像和安装包"
-        case .slim: "移除通用应用中的 Intel 代码"
-        case .history: "按时间倒序查看 Mole 的操作"
-        case .settings: "外观、路径保护、项目扫描与登录启动"
+        case .overview: tr("Live health of this Mac", "查看这台 Mac 的实时状态")
+        case .clean: tr("Caches, logs and leftovers of removed apps", "清理缓存、日志和已卸载应用的残留文件")
+        case .uninstall: tr("Remove apps with everything they left behind", "卸载应用并清理关联文件")
+        case .optimize: tr("Refresh system caches and services", "刷新系统缓存和服务")
+        case .analyze: tr("See what takes the space", "查看文件与文件夹占用的空间")
+        case .projects: tr("Build folders of projects you are not touching", "清理闲置项目中可重新生成的构建目录")
+        case .installers: tr("Disk images and packages you no longer need", "查找不再需要的磁盘映像和安装包")
+        case .slim: tr("Drop the Intel half of universal apps", "移除通用应用中的 Intel 代码")
+        case .history: tr("Everything Mole changed, newest first", "按时间倒序查看 Mole 的操作")
+        case .settings: tr("Language, appearance, scan folders and startup", "外观、路径保护、项目扫描与登录启动")
         }
     }
 
@@ -73,6 +73,10 @@ final class AppModel: ObservableObject {
     @Published private(set) var engine = Mole.engine
 
     @Published private(set) var moleUpdate = MoleUpdateState.idle
+
+    func dismissUpdateMessage() {
+        if case .message = moleUpdate { moleUpdate = .idle }
+    }
 
     private let updateNotice = MoleUpdateNotice()
 
@@ -101,7 +105,7 @@ final class AppModel: ObservableObject {
                 }
             }
         } catch {
-            if engine == selected { moleUpdate = atLaunch ? .idle : .message("检查失败，请稍后重试") }
+            if engine == selected { moleUpdate = atLaunch ? .idle : .message(tr("Check failed. Try again later.", "检查失败，请稍后重试")) }
         }
     }
 

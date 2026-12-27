@@ -28,9 +28,9 @@ struct TrayView: View {
             if case let .available(version) = model.moleUpdate {
                 Button { open(.settings) } label: {
                     HStack {
-                        Label("Mole \(version) 可用", systemImage: "arrow.down.circle")
+                        Label(tr("Mole \(version) available", "Mole \(version) 可用"), systemImage: "arrow.down.circle")
                         Spacer()
-                        Text("查看更新 ›")
+                        Text(tr("View update ›", "查看更新 ›"))
                     }
                     .font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.mint)
                     .padding(.horizontal, 12).frame(height: 36)
@@ -39,21 +39,21 @@ struct TrayView: View {
             }
 
             Button { open(.analyze) } label: { diskCard }
-                .buttonStyle(.plain).hoverLift().accessibilityHint("打开磁盘分析")
+                .buttonStyle(.plain).hoverLift().accessibilityHint(tr("Opens Disk Map", "打开磁盘分析"))
 
             HStack(spacing: 10) {
                 vital("CPU", value: sampler.metrics.cpu, fallback: s?.cpu?.usage, icon: "cpu", tint: Theme.mint)
-                vital("内存", value: sampler.metrics.memory, fallback: s?.memory?.used_percent,
+                vital(tr("Memory", "内存"), value: sampler.metrics.memory, fallback: s?.memory?.used_percent,
                       icon: "memorychip", tint: monitor.pressure == .critical ? Theme.danger : Theme.sky)
             }
             if showTemperature || showFan {
                 HStack(spacing: 14) {
                     if showTemperature {
-                        sensor("thermometer.medium", "CPU 温度", sampler.sensors.degrees)
+                        sensor("thermometer.medium", tr("CPU temp.", "CPU 温度"), sampler.sensors.degrees)
                     }
                     if showTemperature && showFan { Divider().frame(height: 16) }
                     if showFan {
-                        sensor("fan", "风扇", sampler.sensors.speed)
+                        sensor("fan", tr("Fan", "风扇"), sampler.sensors.speed)
                     }
                 }
                 .padding(.horizontal, 12).frame(height: 38)
@@ -62,7 +62,7 @@ struct TrayView: View {
             Button { open(.overview) } label: {
                 HStack {
                     Image(systemName: "network").foregroundStyle(Theme.mint)
-                    Text("网络").font(.system(size: 12, weight: .medium))
+                    Text(tr("Network", "网络")).font(.system(size: 12, weight: .medium))
                     Spacer()
                     traffic("↑", sampler.metrics.upload, \.tx_rate_mbs)
                     traffic("↓", sampler.metrics.download, \.rx_rate_mbs)
@@ -73,27 +73,27 @@ struct TrayView: View {
             }.buttonStyle(.plain)
 
             VStack(spacing: 2) {
-                TrayRow(title: "缓存与日志", value: scanValue(model.clean, \.total), busy: model.clean.scanning,
+                TrayRow(title: tr("Caches and logs", "缓存与日志"), value: scanValue(model.clean, \.total), busy: model.clean.scanning,
                         clean: canClean ? { open(.clean); model.askCleanAt = Date() } : nil) { open(.clean) }
-                row("卸载残留", value: leftoversValue, busy: leftovers.scanning, page: .uninstall)
-                row("旧安装包", value: model.installers.files.map { $0.map(\.bytes).reduce(0, +).bytesText }
-                        ?? (model.installers.scanning ? "正在查找…" : "尚未检查"),
+                row(tr("App leftovers", "卸载残留"), value: leftoversValue, busy: leftovers.scanning, page: .uninstall)
+                row(tr("Old installers", "旧安装包"), value: model.installers.files.map { $0.map(\.bytes).reduce(0, +).bytesText }
+                        ?? (model.installers.scanning ? tr("Looking…", "正在查找…") : tr("Not checked", "尚未检查")),
                     busy: model.installers.scanning, page: .installers)
             }
             .padding(6)
             .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.surface))
 
             HStack(spacing: 8) {
-                Button { open(nil) } label: { Text("打开 Burrow").frame(maxWidth: .infinity) }.buttonStyle(.pill)
+                Button { open(nil) } label: { Text(tr("Open Burrow", "打开 Burrow")).frame(maxWidth: .infinity) }.buttonStyle(.pill)
                 Button { open(.settings) } label: {
                     Image(systemName: "gearshape").frame(width: 36, height: 36)
                         .background(Theme.surface, in: Circle())
-                }.buttonStyle(.plain).help("设置")
+                }.buttonStyle(.plain).help(tr("Settings", "设置"))
                 // Quit sits behind the menu, away from a stray click.
                 Menu {
-                    Button("设置…") { open(.settings) }
+                    Button(tr("Settings…", "设置…")) { open(.settings) }
                     Divider()
-                    Button("退出 Burrow") { NSApp.terminate(nil) }.keyboardShortcut("q")
+                    Button(tr("Quit Burrow", "退出 Burrow")) { NSApp.terminate(nil) }.keyboardShortcut("q")
                 } label: {
                     Image(systemName: "ellipsis").font(.system(size: 14, weight: .semibold))
                         .frame(width: 38, height: 38)
@@ -103,7 +103,7 @@ struct TrayView: View {
                 }
                 .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
                 .foregroundStyle(Theme.primaryText)
-                .accessibilityLabel("更多")
+                .accessibilityLabel(tr("More", "更多"))
             }
         }
         .padding(14)
@@ -145,7 +145,7 @@ struct TrayView: View {
             $0 >= 70 ? (minimal ? Theme.mint : Theme.accent) : $0 >= 45 ? Color.orange : Theme.danger
         } ?? Theme.secondaryText
         return HStack(spacing: 4) {
-            Text("健康度")
+            Text(tr("Health", "健康度"))
             Text(score.map(String.init) ?? "–").monospacedDigit().frame(width: 23)
         }
         .font(.system(size: 11, weight: .medium))
@@ -153,7 +153,7 @@ struct TrayView: View {
         .foregroundStyle(color.opacity(0.9))
         .background(Capsule().fill(color.opacity(0.12)))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(score.map { "健康度 \($0)" } ?? "正在检测健康度")
+        .accessibilityLabel(score.map { tr("Health \($0)", "健康度 \($0)") } ?? tr("Checking health", "正在检测健康度"))
     }
 
     private var diskCard: some View {
@@ -163,14 +163,14 @@ struct TrayView: View {
         return GlowCard(translucent: true, glow: .blue, style: .plain, padding: 15) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Label("可用空间", systemImage: "internaldrive").font(.system(size: 13, weight: .medium))
+                    Label(tr("Available space", "可用空间"), systemImage: "internaldrive").font(.system(size: 13, weight: .medium))
                     Spacer()
                     Image(systemName: "arrow.up.right").font(.system(size: 11))
                 }.foregroundStyle(Theme.secondaryText)
                 MetricValue(value: disk == nil ? "-" : free.metric.value, unit: disk == nil ? "" : free.metric.unit, dot: 4, live: true)
                 DotMeter(value: fraction, count: 34)
                 HStack {
-                    Text(disk.map { "已用 \($0.used.bytesText) / \($0.total.bytesText)" } ?? "正在读取磁盘…")
+                    Text(disk.map { tr("\($0.used.bytesText) used of \($0.total.bytesText)", "已用 \($0.used.bytesText) / \($0.total.bytesText)") } ?? tr("Reading the disk…", "正在读取磁盘…"))
                     Spacer()
                     if disk != nil { Text(String(format: "%.0f%%", fraction * 100)) }
                 }.font(.system(size: 12)).monospacedDigit().foregroundStyle(Theme.secondaryText)
@@ -192,7 +192,7 @@ struct TrayView: View {
             }.fixedSize(horizontal: false, vertical: true)
         }
         .buttonStyle(.plain).hoverLift()
-        .accessibilityHint("打开概览")
+        .accessibilityHint(tr("Opens Overview", "打开概览"))
     }
 
     private func sensor(_ icon: String, _ name: String, _ value: String) -> some View {
@@ -224,12 +224,12 @@ struct TrayView: View {
 
     private func scanValue<R>(_ scan: Scan<R>, _ bytes: KeyPath<R, Int64>) -> String {
         if let r = scan.report { return r[keyPath: bytes].bytesText }
-        return scan.scanning ? "正在扫描…" : "尚未扫描"
+        return scan.scanning ? tr("Scanning…", "正在扫描…") : tr("Not scanned", "尚未扫描")
     }
 
     private var leftoversValue: String {
-        guard let all = leftovers.leftovers else { return leftovers.scanning ? "正在查找…" : "尚未检查" }
-        return all.isEmpty ? "无" : all.map(\.bytes).reduce(0, +).bytesText
+        guard let all = leftovers.leftovers else { return leftovers.scanning ? tr("Looking…", "正在查找…") : tr("Not checked", "尚未检查") }
+        return all.isEmpty ? tr("None", "无") : all.map(\.bytes).reduce(0, +).bytesText
     }
 }
 
@@ -261,10 +261,10 @@ private struct TrayRow: View {
             .onHover { hover = $0 }
             .accessibilityLabel("\(title), \(value)")
             if let clean {
-                Button("清理", action: clean)
+                Button(tr("Clean", "清理"), action: clean)
                     .buttonStyle(PillButtonStyle(kind: .secondary, compact: true))
-                    .accessibilityLabel("清理\(title.lowercased())，\(value)")
-                    .accessibilityHint("清理前需要确认")
+                    .accessibilityLabel(tr("Clean \(title.lowercased()), \(value)", "清理\(title.lowercased())，\(value)"))
+                    .accessibilityHint(tr("Asks before Mole cleans", "清理前需要确认"))
             }
         }
         .padding(.horizontal, 10)

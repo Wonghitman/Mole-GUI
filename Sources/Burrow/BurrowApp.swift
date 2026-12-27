@@ -5,6 +5,7 @@ import SwiftUI
 @main
 struct BurrowApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
+    @AppStorage(AppLanguage.key) private var language = AppLanguage.system
     @StateObject private var model = AppModel()
     @AppStorage("showInMenuBar") private var showInMenuBar = true
     @AppStorage("showTrayCPU") private var showTrayCPU = TrayOptions.legacyDefault
@@ -30,7 +31,7 @@ struct BurrowApp: App {
                     let defaults = UserDefaults.standard
                     if let folder = defaults.string(forKey: "tour") { Tour.start(model, into: folder) }
                     if let file = defaults.string(forKey: "replayRun"), let text = try? String(contentsOfFile: file, encoding: .utf8) {
-                        model.replay(defaults.string(forKey: "replayTitle") ?? "正在为应用瘦身", transcript: text,
+                        model.replay(defaults.string(forKey: "replayTitle") ?? tr("Slimming apps", "正在为应用瘦身"), transcript: text,
                                      plan: Int64(defaults.string(forKey: "replayPlan") ?? ""))
                     }
                 }
@@ -42,9 +43,9 @@ struct BurrowApp: App {
         .commands {
             CommandGroup(replacing: .newItem) {}
             CommandGroup(after: .appInfo) {
-                Button("检查 Burrow 更新…") { delegate.updater?.checkForUpdates(nil) }
+                Button(tr("Check for Burrow Updates…", "检查 Burrow 更新…")) { delegate.updater?.checkForUpdates(nil) }
             }
-            CommandMenu("前往") {
+            CommandMenu(language.isChinese ? "前往" : "Go") {
                 ForEach(Page.allCases) { page in
                     Button(page.title) { model.page = page }
                         .keyboardShortcut(page.shortcut, modifiers: .command)
@@ -55,9 +56,10 @@ struct BurrowApp: App {
         MenuBarExtra(isInserted: $showInMenuBar) {
             TrayView(model: model, sampler: model.traySampler, monitor: model.status, leftovers: model.leftovers)
         } label: {
-            TrayLabel(sampler: model.traySampler, options: options)
+            TrayLabel(sampler: model.traySampler, options: options).id(language)
         }
         .menuBarExtraStyle(.window)
+        .onChange(of: language) { _, _ in model.dismissUpdateMessage() }
         .onChange(of: options, initial: true) { _, options in
             model.traySampler.configure(options)
         }
@@ -185,10 +187,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard let session = MainActor.assumeIsolated({ model?.session }), !session.isFinished, session.runsMole else { return .terminateNow }
         let alert = NSAlert()
-        alert.messageText = "任务仍在进行"
-        alert.informativeText = "“\(session.title)”尚未完成，退出将中止当前任务。"
-        alert.addButton(withTitle: "继续运行")
-        alert.addButton(withTitle: "停止并退出")
+        alert.messageText = tr("Mole is still working", "任务仍在进行")
+        alert.informativeText = tr("“\(session.title)” has not finished. Quitting stops it where it is.", "“\(session.title)”尚未完成，退出将中止当前任务。")
+        alert.addButton(withTitle: tr("Keep Working", "继续运行"))
+        alert.addButton(withTitle: tr("Stop and Quit", "停止并退出"))
         alert.buttons[1].hasDestructiveAction = true
         return alert.runModal() == .alertSecondButtonReturn ? .terminateNow : .terminateCancel
     }

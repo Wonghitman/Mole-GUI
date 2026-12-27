@@ -191,8 +191,8 @@ struct CheckedAgo: View {
     var body: some View {
         TimelineView(.everyMinute) { context in
             // Seconds would sit stale between minute ticks.
-            Text(context.date.timeIntervalSince(date) < 60 ? "刚刚检查过"
-                 : "检查于 \(date.formatted(.relative(presentation: .named)))").caption()
+            Text(context.date.timeIntervalSince(date) < 60 ? tr("Checked just now", "刚刚检查过")
+                 : tr("Checked \(date.formatted(.relative(presentation: .named).locale(AppLanguage.current.locale)))", "检查于 \(date.formatted(.relative(presentation: .named).locale(AppLanguage.current.locale)))")).caption()
         }
     }
 }
@@ -245,22 +245,22 @@ struct HeroCard<Actions: View>: View {
 
     @ViewBuilder private var value: some View {
         if let error, !scanning {
-            Label("任务未完成", systemImage: "exclamationmark.triangle.fill")
+            Label(tr("Mole could not finish", "任务未完成"), systemImage: "exclamationmark.triangle.fill")
                 .font(.system(size: 24, weight: .semibold))
                 .symbolRenderingMode(.multicolor)
                 .help(error)
         } else if let bytes, !(scanning && bytes == 0) {
             MetricValue(value: bytes.metric.value, unit: bytes.metric.unit + (atLeast ? "+" : ""), dot: 7, live: scanning)
         } else if scanning {
-            Text("正在查找…").font(.system(size: 26, weight: .medium)).shimmer()
+            Text(tr("Looking…", "正在查找…")).font(.system(size: 26, weight: .medium)).shimmer()
         } else {
-            Text("尚未扫描").font(.system(size: 26, weight: .medium))
+            Text(tr("Not scanned", "尚未扫描")).font(.system(size: 26, weight: .medium))
         }
     }
 
     @ViewBuilder private var footnote: some View {
         if scanning {
-            Text(progress.isEmpty ? "正在启动 Mole…" : progress)
+            Text(progress.isEmpty ? tr("Mole is starting…", "正在启动 Mole…") : progress)
                 .caption().lineLimit(1).truncationMode(.middle)
                 .contentTransition(.opacity)
                 .animation(Motion.quick, value: progress)
@@ -279,7 +279,7 @@ struct ScanningBadge: View {
     var body: some View {
         HStack(spacing: 8) {
             PulseDot()
-            Text("正在扫描")
+            Text(tr("Scanning", "正在扫描"))
             Elapsed(since: started)
         }
         .font(.system(size: 11.5, weight: .medium))
@@ -357,12 +357,12 @@ struct ReportRow: View {
             switch item.kind {
             case .action:
                 if let b = item.bytes, b > 0 { Text(b.bytesText).font(.system(size: 12.5)).monospacedDigit() }
-            case .info: Tag(text: "手动处理", color: Glow.blue.color).help("此项需手动处理")
+            case .info: Tag(text: tr("Manual", "手动处理"), color: Glow.blue.color).help(tr("Mole lists this but leaves it to you", "此项需手动处理"))
             case .skipped where needsDiskAccess:
-                Button("打开系统设置") { NSWorkspace.shared.open(Self.fullDiskAccess) }
+                Button(tr("Open Settings", "打开系统设置")) { NSWorkspace.shared.open(Self.fullDiskAccess) }
                     .buttonStyle(.link).font(.system(size: 12, weight: .medium))
-                    .help("在“隐私与安全性 → 完全磁盘访问权限”中开启 Burrow，然后重新扫描")
-            case .skipped: Tag(text: "已跳过", color: .orange)
+                    .help(tr("Privacy & Security → Full Disk Access: turn on Burrow, then scan again", "在“隐私与安全性 → 完全磁盘访问权限”中开启 Burrow，然后重新扫描"))
+            case .skipped: Tag(text: tr("Skipped", "已跳过"), color: .orange)
             case .ok: EmptyView()
             }
         }
@@ -513,8 +513,8 @@ struct SelectionBar<Actions: View>: View {
             }
             .buttonStyle(.plain)
             .keyboardShortcut(.cancelAction)
-            .help("取消选择 (Esc)")
-            .accessibilityLabel("取消选择")
+            .help(tr("Clear selection (Esc)", "取消选择 (Esc)"))
+            .accessibilityLabel(tr("Clear selection", "取消选择"))
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.system(size: 14, weight: .semibold)).monospacedDigit()
                     .contentTransition(.numericText())
@@ -563,8 +563,8 @@ extension View {
     func confirmation(_ item: Binding<ConfirmAction?>) -> some View {
         alert(item.wrappedValue?.title ?? "", isPresented: Binding(get: { item.wrappedValue != nil },
                                                                      set: { if !$0 { item.wrappedValue = nil } })) {
-            Button(item.wrappedValue?.button ?? "确定", role: .destructive) { item.wrappedValue?.action() }
-            Button("取消", role: .cancel) {}
+            Button(item.wrappedValue?.button ?? tr("OK", "确定"), role: .destructive) { item.wrappedValue?.action() }
+            Button(tr("Cancel", "取消"), role: .cancel) {}
         } message: {
             Text(item.wrappedValue?.message ?? "")
         }

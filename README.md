@@ -1,100 +1,103 @@
+**English** · [简体中文](README.zh-CN.md)
+
 <div align="center">
 
-<img src="docs/icon.png" width="112" alt="Burrow 图标" />
+<img src="docs/icon.png" width="112" alt="Burrow icon" />
 
-# Burrow 中文版
+# Burrow
 
-**在 Mac 菜单栏看系统状态，在清理前看清要改动的内容。**
+**Monitor your Mac from the menu bar and preview what a cleanup will change.**
 
-基于 [Mole](https://github.com/tw93/Mole) 的原生 SwiftUI 清理与监控工具，免费开源，支持 Apple 芯片和 macOS 26 及以上版本。
+A free, open-source SwiftUI app powered by [Mole](https://github.com/tw93/Mole). Requires Apple silicon and macOS 26 or later.
 
-[![最新版本](https://img.shields.io/github/v/release/Wonghitman/Mole-GUI?color=16786c)](https://github.com/Wonghitman/Mole-GUI/releases/latest)
-[![下载次数](https://img.shields.io/github/downloads/Wonghitman/Mole-GUI/total?color=236c99)](https://github.com/Wonghitman/Mole-GUI/releases)
-[![许可证 GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-2fa37a)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/Wonghitman/Mole-GUI?color=16786c)](https://github.com/Wonghitman/Mole-GUI/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/Wonghitman/Mole-GUI/total?color=236c99)](https://github.com/Wonghitman/Mole-GUI/releases)
+[![GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-2fa37a)](LICENSE)
 
-**[下载 Burrow.dmg](https://github.com/Wonghitman/Mole-GUI/releases/latest/download/Burrow.dmg)** · [查看发布说明](https://github.com/Wonghitman/Mole-GUI/releases/latest) · [下载 SHA-256 校验清单](https://github.com/Wonghitman/Mole-GUI/releases/latest/download/SHA256SUMS.txt)
+**[Download Burrow.dmg](https://github.com/Wonghitman/Mole-GUI/releases/latest/download/Burrow.dmg)** · [Release notes](https://github.com/Wonghitman/Mole-GUI/releases/latest) · [SHA-256 checksums](https://github.com/Wonghitman/Mole-GUI/releases/latest/download/SHA256SUMS.txt)
 
 </div>
 
-## 中文版新增功能
+## Features in this fork
 
-这是 [khan-umirzakoff/Mole-GUI](https://github.com/khan-umirzakoff/Mole-GUI) 的社区分支，由 [Wonghitman](https://github.com/Wonghitman) 维护。Burrow 与 Mole 官方独立开发。
+[Wonghitman](https://github.com/Wonghitman) maintains this community fork of [khan-umirzakoff/Mole-GUI](https://github.com/khan-umirzakoff/Mole-GUI). Burrow is independent of the Mole project.
 
-| 功能 | 怎么用 |
+**New in v0.5.1** — Open **Settings → Language** to choose System, English or 简体中文. System is the default. It uses Simplified Chinese when that is your Mac’s preferred language and English otherwise. Unrecognized Mole messages retain their original wording for troubleshooting.
+
+<img src="docs/settings-en.png" width="840" alt="Language, appearance and theme controls in Settings" />
+
+| Feature | How it works |
 | --- | --- |
-| 简体中文 | 导航、常用操作、确认提示和常见诊断结果均有中文说明。遇到未识别的引擎消息时保留原文，方便排查。 |
-| 菜单栏监控 | CPU 使用率、内存使用率、上传和下载网速、CPU 温度、风扇转速共五个开关。关闭某项后自动收窄，全部关闭时只显示图标。 |
-| 玻璃效果弹窗 | 点击菜单栏即可查看可用空间、健康度、实时负载、缓存、卸载残留和旧安装包。点击对应卡片进入详情页。 |
-| 外观与启动 | 极简和点阵两种主题，可切换浅色、深色或跟随系统。支持登录时启动，以及在应用被删除后提示清理残留。 |
-| 引擎管理 | 优先使用本机 Homebrew 安装的 Mole，缺失或关键文件不完整时回退到内置版。侧边栏和设置页显示当前来源及版本。 |
-| 更新提醒 | 启动时在后台检查 Mole。有新版时右上角弹出提醒，菜单栏弹窗保留更新入口。Homebrew 版可在设置中一键升级。 |
+| Menu bar | Toggle CPU usage, memory usage, network speeds, CPU temperature and fan speed individually. Hide all five to show just the icon. |
+| Status panel | Click the menu bar to see available space, health, load, caches, leftovers and old installers. Click a card for details. |
+| Appearance and startup | Choose Minimal or Dot matrix and light, dark or system appearance. Optionally start at login and get a reminder to review leftovers after removing an app. |
+| Mole engine | Burrow prefers a working Homebrew installation of Mole and falls back to its bundled copy if required files are missing. The sidebar and Settings show the active source and version. |
+| Update alerts | Check for Mole updates at launch and see available updates in the window and menu bar panel. Upgrade Homebrew Mole from Settings. |
 
-<img src="docs/settings-zh.png" width="840" alt="设置页的菜单栏监控与启动选项，包含五个独立指标开关、登录启动和更新提醒" />
+CPU temperature averages readable sensors. Fan speed shows the highest RPM. A dash means no reading is available. The health score appears after the first complete sample, usually about two seconds. Available space includes storage macOS estimates it can reclaim.
 
-**读数说明**　CPU 温度取可读传感器的平均值，风扇显示最高转速。设备没有风扇或读不到传感器时会显示「–」。健康度会等首个完整采样周期结束后再显示，通常约需 2 秒。可用空间采用 macOS 的容量估算，包含系统可回收的空间。
+## Install and verify
 
-## 安装与校验
-
-1. 从[本分支的发布页](https://github.com/Wonghitman/Mole-GUI/releases/latest)下载 `Burrow.dmg`。普通安装只需这个文件，想核对完整性可同时下载 `SHA256SUMS.txt`。
-2. 在终端运行以下命令，确认输出为 `Burrow.dmg: OK`。如果校验失败，请停止安装，重新下载同一版本的两个文件。
+1. Download `Burrow.dmg` and `SHA256SUMS.txt` from the [same release](https://github.com/Wonghitman/Mole-GUI/releases/latest).
+2. In Terminal, check that the command below prints `Burrow.dmg: OK`. If verification fails, stop and download both files again.
 
    ```bash
    cd ~/Downloads
    grep '  Burrow.dmg$' SHA256SUMS.txt | shasum -a 256 -c -
    ```
 
-3. 退出正在运行的 Burrow，打开磁盘映像，将 Burrow 拖入「应用程序」。上游版和中文版使用相同的应用名及标识，替换前可先备份旧版。
-4. 本版采用临时签名，未经 Apple 公证。如果 macOS 阻止打开，请先确认下载来源和校验值，再到「系统设置 → 隐私与安全性」查看是否可以选择「仍要打开」。
+3. Quit Burrow, open the disk image and drag Burrow into Applications. This fork shares the upstream app’s name and bundle identifier. Back up any previous copy you want to keep.
+4. This build is ad hoc signed and has no Apple notarization. If macOS blocks it, verify the source and checksum before looking for **Open Anyway** in **System Settings → Privacy & Security**.
 
-从上游或早期本地构建切换到中文版时，请先手动安装一次本分支的 DMG，以切换到对应的更新通道。
+When switching from upstream or an earlier local build, install this fork’s DMG once to use its update feed.
 
-## Burrow 和 Mole 如何更新
+## Update Burrow and Mole
 
-- **Burrow 应用**　从 v0.5.0 起，「Burrow → 检查 Burrow 更新…」使用本分支的 Sparkle 更新源。默认关闭自动检查和自动安装。发布页的 `Burrow.zip` 和 `appcast.xml` 供应用更新使用。
-- **Homebrew 版 Mole**　在「设置 → 关于 Burrow」点击「检查 Mole 更新」。发现新版后点击「更新 Mole」，应用会运行 `brew upgrade --formula mole`，完成后重新读取版本。请先等待正在运行的扫描或清理结束。
-- **内置 Mole**　无需预先安装 Homebrew。使用内置版时可以检查 Mole 上游版本，内置引擎随 Burrow 打包更新。
+- **Burrow** — Since v0.5.0, **Burrow → Check for Burrow Updates…** uses this fork’s Sparkle feed. Automatic checks and installations are off by default. Sparkle uses the release assets `Burrow.zip` and `appcast.xml`.
+- **Homebrew Mole** — Under **Settings → About Burrow**, select **Check for updates**, then **Update Mole**. Wait for active scans and cleanup tasks to finish. Burrow runs `brew upgrade --formula mole` and reads the installed version again.
+- **Bundled Mole** — Homebrew is optional. Burrow can check the upstream version and ships bundled engine updates with the app.
 
-「设置 → 启动与后台 → 启动时检查 Mole 更新」默认开启。检查会根据当前引擎来源访问 Homebrew 或 GitHub 的版本接口，只有手动点击才会安装。关闭这个开关后仍可手动检查。
+**Settings → Startup and background → Check for Mole updates at launch** is on by default. It queries Homebrew or GitHub depending on the engine. Installation requires a click. Manual checks remain available if you turn this off.
 
-## 清理与维护
+## Cleanup and maintenance
 
-| 页面 | 可执行的操作 |
+| Page | Tasks |
 | --- | --- |
-| 概览 | 查看磁盘、健康评分、CPU、内存、电池、网络和高负载进程。 |
-| 清理 | 按类别预览缓存和日志，确认后运行 `mo clean`。 |
-| 卸载 | 批量选择应用、预览关联文件，查找已删除应用遗留的缓存、日志和偏好设置。 |
-| 优化 | 查看性能诊断和维护明细。若只剩访达缩略图、图标缓存刷新，会标为「仅有可选维护」，无需反复执行。 |
-| 磁盘分析 | 通过矩形树图逐层查看目录，在访达中定位文件或将选中项目移到废纸篓。 |
-| 开发项目 | 按项目查找构建产物，选择清理部分目录或交给 Mole 批量处理。 |
-| 安装包 | 查找旧的 DMG、PKG、ISO 和 XIP 文件，按需移到废纸篓。 |
-| 应用瘦身 | 查看通用应用中的 Intel 架构代码，选择要瘦身的应用。 |
-| 操作记录 | 查看历史任务和变更记录。 |
-| 设置 | 管理受保护路径、项目扫描目录、触控 ID 授权、外观、启动行为和菜单栏。 |
+| Overview | Review storage, health, CPU, memory, battery, network and busy processes. |
+| Clean | Preview caches and logs by category before running `mo clean`. |
+| Uninstall | Select multiple apps, preview related files and review caches, logs and preferences left by removed apps. |
+| Optimize | Review diagnostics and maintenance steps. Optional Finder thumbnail and icon cache refreshes need no repeated runs. |
+| Disk Map | Explore folders in a treemap, reveal files in Finder or move selections to the Trash. |
+| Projects | Review build artifacts by project and remove individual folders or use Mole for bulk cleanup. |
+| Installers | Find old DMG, PKG, ISO and XIP files and move selected files to the Trash. |
+| Slim Apps | Review Intel code in universal apps and choose which apps to slim. |
+| History | Inspect past tasks and changes. |
+| Settings | Manage protected paths, project folders, Touch ID, language, appearance, startup and menu bar options. |
 
-清理、卸载、优化、瘦身和批量清理构建目录由 Mole 执行，沿用其保护规则和权限检查。Burrow 直接处理的旧安装包、单个构建目录和磁盘分析中选定的文件会移到废纸篓。**执行前请核对预览，尤其是永久删除和应用瘦身。**
+Mole applies its own protections and permission checks to cleanup, uninstall, optimization, slimming and bulk build removal. Burrow moves selected installers, individual build folders and Disk Map selections to the Trash. **Check the preview carefully before permanent deletion or app slimming.**
 
-切换页面不会中断扫描。Burrow 会保留上次结果，在启动或重新激活时按需刷新缺失或超过 6 小时的结果。运行任务时可在窗口内查看进度、回答确认提示和打开日志。
+Scans continue when you switch pages. Burrow keeps previous results and refreshes missing or stale results (over six hours old) as needed at launch or on activation. Follow progress, respond to prompts and open logs in the window.
 
-## 快捷键
+## Keyboard shortcuts
 
-| 按键 | 操作 |
+| Keys | Action |
 | --- | --- |
-| ⌘1 至 ⌘9 | 按侧边栏顺序切换页面 |
-| ⌘, | 打开设置 |
-| ⌘R | 重新扫描，支持中止的页面可再次按下停止扫描 |
-| ⌘F | 在卸载页搜索应用 |
-| Esc | 取消选择或关闭当前提示 |
-| Return | 确认当前高亮选项 |
+| ⌘1 through ⌘9 | Navigate in sidebar order |
+| ⌘, | Open Settings |
+| ⌘R | Rescan or stop a supported scan |
+| ⌘F | Search apps on the Uninstall page |
+| Esc | Clear the selection or dismiss a prompt |
+| Return | Confirm the highlighted option |
 
-## 本地数据与卸载
+## Local data and removal
 
-Burrow 将扫描缓存保存在 `~/Library/Caches/uz.khan.burrow`。Mole 使用 `~/.config/mole`、`~/.cache/mole` 和 `~/Library/Logs/mole` 保存配置、缓存和日志。
+Burrow caches scans in `~/Library/Caches/uz.khan.burrow`. Mole stores configuration, caches and logs in `~/.config/mole`, `~/.cache/mole` and `~/Library/Logs/mole`.
 
-卸载时可先关闭登录启动，退出 Burrow，再将应用移到废纸篓。单独安装的 Homebrew 版 Mole 会保留。如果仍在终端使用 Mole，请保留其配置和日志。
+To remove Burrow, disable login startup, quit the app and move it to the Trash. A separate Homebrew installation of Mole remains available. Keep its configuration and logs if you still use Mole in Terminal.
 
-## 从源码构建
+## Build from source
 
-在 Apple 芯片 Mac 上安装 Xcode 命令行工具。首次构建需要联网获取 Sparkle 依赖。
+Install Xcode Command Line Tools on an Apple silicon Mac. The first build needs network access to fetch Sparkle.
 
 ```bash
 git clone https://github.com/Wonghitman/Mole-GUI.git
@@ -105,14 +108,14 @@ scripts/bundle.sh
 scripts/dmg.sh
 ```
 
-生成的应用和安装包分别位于 `build/Burrow.app` 和 `build/Burrow.dmg`。如果命令行工具找不到 Swift Testing 插件，可使用以下命令运行测试。
+The outputs are `build/Burrow.app` and `build/Burrow.dmg`. If Command Line Tools cannot find the Swift Testing plugin, run
 
 ```bash
 swift test -Xswiftc -plugin-path -Xswiftc /Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing
 ```
 
-调试时可用 `swift run Burrow -startPage settings` 直接打开设置页。内置引擎位于 [Vendor/mole](Vendor/mole)，版本见 [VERSION](Vendor/mole/VERSION)。自行发布衍生版本时，请配置自己的更新源和签名密钥。
+Use `swift run Burrow -startPage settings` to open Settings directly. See [Vendor/mole](Vendor/mole) and its [version](Vendor/mole/VERSION) for the bundled engine. Configure your own update feed and signing keys before distributing a fork.
 
-## 致谢与许可
+## Credits and license
 
-感谢 [Burrow 原作者及贡献者](https://github.com/khan-umirzakoff/Mole-GUI)、[tw93 和 Mole 贡献者](https://github.com/tw93/Mole)。本项目沿用 [GPL-3.0](LICENSE) 许可。内置的 `analyze-go` 和 `status-go` 对应 [Mole V1.65.0 源码](https://github.com/tw93/Mole/tree/V1.65.0)。
+Thanks to the [Burrow contributors](https://github.com/khan-umirzakoff/Mole-GUI) and [tw93 and the Mole contributors](https://github.com/tw93/Mole). Distributed under [GPL-3.0](LICENSE). The bundled `analyze-go` and `status-go` binaries correspond to [Mole V1.65.0](https://github.com/tw93/Mole/tree/V1.65.0).

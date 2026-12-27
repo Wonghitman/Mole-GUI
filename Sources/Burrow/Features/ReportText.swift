@@ -40,6 +40,7 @@ enum ReportText {
     ]
 
     static func display(_ text: String) -> String {
+        guard AppLanguage.current.isChinese else { return text }
         if let term = terms[text] { return term }
         guard !text.contains("/") else { return text }
         if text.hasPrefix("Likely bottleneck: ") {

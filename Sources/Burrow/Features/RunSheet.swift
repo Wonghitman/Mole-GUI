@@ -40,17 +40,17 @@ struct RunSheet: View {
                 .transition(.blurFade)
 
             HStack {
-                Button(showLog ? "隐藏日志" : "显示日志") { showLog.toggle() }
+                Button(showLog ? tr("Hide log", "隐藏日志") : tr("Show log", "显示日志")) { showLog.toggle() }
                     .buttonStyle(.pillSecondary)
-                    .help("逐行显示 Mole 的原始输出")
+                    .help(tr("Mole's own output, line by line", "逐行显示 Mole 的原始输出"))
                 Spacer()
                 if session.isFinished {
-                    Button("完成") { model.closeSession() }
+                    Button(tr("Done", "完成")) { model.closeSession() }
                         .buttonStyle(.pill)
                         .keyboardShortcut(.defaultAction)
                 } else {
-                    Button("停止") { session.cancel() }.buttonStyle(.pillSecondary)
-                        .help("发送 Ctrl-C，让 Mole 安全结束任务")
+                    Button(tr("Stop", "停止")) { session.cancel() }.buttonStyle(.pillSecondary)
+                        .help(tr("Stops Mole the way Ctrl-C would, so Mole cleans up after itself", "发送 Ctrl-C，让 Mole 安全结束任务"))
                 }
             }
         }
@@ -72,7 +72,7 @@ struct RunSheet: View {
                     LogLine(text: session.live).opacity(0.75)
                 }
                 if session.lines.isEmpty, session.live.isEmpty {
-                    Text("正在启动 Mole…").caption()
+                    Text(tr("Mole is starting…", "正在启动 Mole…")).caption()
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -85,9 +85,9 @@ struct RunSheet: View {
         case .needsPassword:
             GlowCard(glow: .violet, style: .rim, padding: 18) {
                 VStack(alignment: .leading, spacing: 12) {
-                    Label("此步骤需要管理员密码", systemImage: "lock.fill").cardTitle()
+                    Label(tr("Mole needs your administrator password for this step", "此步骤需要管理员密码"), systemImage: "lock.fill").cardTitle()
                     HStack {
-                        SecureField("密码", text: $password)
+                        SecureField(tr("Password", "密码"), text: $password)
                             .textFieldStyle(.plain)
                             .padding(.horizontal, 14).frame(height: 36)
                             .background(Capsule().fill(Theme.surface))
@@ -95,7 +95,7 @@ struct RunSheet: View {
                             .onSubmit(sendPassword)
                         Button("Continue", action: sendPassword).buttonStyle(.pill)
                     }
-                    Text("密码直接传递给 macOS 的 sudo，不会保存。").caption()
+                    Text(tr("The password goes straight to macOS sudo and is never stored.", "密码直接传递给 macOS 的 sudo，不会保存。")).caption()
                 }
             }
             .frame(height: 150)
@@ -128,10 +128,10 @@ struct RunSheet: View {
 
     private var statusText: String {
         switch session.phase {
-        case .running: "正在处理…"
-        case .needsPassword: "等待输入密码"
-        case .needsAnswer: "等待确认"
-        case .finished(let code): code == 0 ? "已完成" : code == 130 || code == 143 ? "已停止" : "Mole 已停止，退出码 \(code)"
+        case .running: tr("Working…", "正在处理…")
+        case .needsPassword: tr("Waiting for your password", "等待输入密码")
+        case .needsAnswer: tr("Waiting for you", "等待确认")
+        case .finished(let code): code == 0 ? tr("Finished", "已完成") : code == 130 || code == 143 ? tr("Stopped", "已停止") : tr("Mole stopped with code \(code)", "Mole 已停止，退出码 \(code)")
         }
     }
 
@@ -157,7 +157,8 @@ struct RunSheet: View {
 struct QuickReply {
     let label: String
     var displayLabel: String {
-        ["Clean": "清理", "Uninstall": "卸载", "Optimize": "优化", "Continue": "继续", "Remove": "移除", "Slim": "瘦身", "Delete": "删除", "Purge": "清除", "Confirm": "确认", "Enter": "回车", "Skip": "跳过", "Space": "空格", "Yes": "是", "No": "否", "Cancel": "取消"][label] ?? label
+        guard AppLanguage.current.isChinese else { return label }
+        return ["Clean": "清理", "Uninstall": "卸载", "Optimize": "优化", "Continue": "继续", "Remove": "移除", "Slim": "瘦身", "Delete": "删除", "Purge": "清除", "Confirm": "确认", "Enter": "回车", "Skip": "跳过", "Space": "空格", "Yes": "是", "No": "否", "Cancel": "取消"][label] ?? label
     }
     let keys: String
     var primary = false
@@ -220,11 +221,11 @@ private struct RunActivity: View {
     private var showsBytes: Bool { planTotal != nil || progress.freed > 0 }
     /// Until something is freed the figure is what the run is about to free, not a zero.
     private var headline: (caption: String, value: Int64) {
-        if progress.dryRun { return ("预计释放", progress.freed > 0 ? progress.freed : planTotal ?? 0) }
-        if idle { return ("未移除任何文件", 0) }
+        if progress.dryRun { return (tr("Would free", "预计释放"), progress.freed > 0 ? progress.freed : planTotal ?? 0) }
+        if idle { return (tr("Nothing removed", "未移除任何文件"), 0) }
         // Only for a list of apps: Clean frees from its first step, so its total would drop at once.
-        if progress.freed == 0, !finished, !progress.planned.isEmpty, let planTotal { return ("待释放", planTotal) }
-        return (finished ? "已释放" : "当前已释放", progress.freed)
+        if progress.freed == 0, !finished, !progress.planned.isEmpty, let planTotal { return (tr("To free", "待释放"), planTotal) }
+        return (finished ? tr("Freed", "已释放") : tr("Freed so far", "当前已释放"), progress.freed)
     }
     private var finished: Bool { if case .finished = phase { return true }; return false }
     private var working: Bool { phase == .running }
@@ -239,15 +240,15 @@ private struct RunActivity: View {
     private var activity: String {
         switch phase {
         case .running:
-            progress.now ?? progress.steps.last?.section.map { "正在处理 \($0.lowercased())" }
-                ?? (progress.steps.isEmpty ? "正在启动 Mole" : "正在处理")
-        case .needsPassword: "等待输入密码"
-        case .needsAnswer: progress.review.isEmpty ? "等待答复" : "请核对要移除的内容，再确认操作"
-        case .finished(let code) where code == 0 && progress.dryRun: "仅预览，未移除任何文件"
+            progress.now ?? progress.steps.last?.section.map { tr("Working on \($0.lowercased())", "正在处理 \($0.lowercased())") }
+                ?? (progress.steps.isEmpty ? tr("Starting Mole", "正在启动 Mole") : tr("Working", "正在处理"))
+        case .needsPassword: tr("Waiting for your password", "等待输入密码")
+        case .needsAnswer: progress.review.isEmpty ? tr("Waiting for your answer", "等待答复") : tr("Check what Mole will remove, then confirm", "请核对要移除的内容，再确认操作")
+        case .finished(let code) where code == 0 && progress.dryRun: tr("Preview only · nothing was removed", "仅预览，未移除任何文件")
         case .finished(let code) where code == 0:
-            idle ? "未做任何更改"
-                : showsBytes ? "已释放 \(progress.freed.bytesText) · \(count(done.count))" : "已完成 \(count(done.count))"
-        case .finished(let code): code == 130 || code == 143 ? "已停止" : "任务提前结束"
+            idle ? tr("Nothing was changed", "未做任何更改")
+                : showsBytes ? tr("Freed \(progress.freed.bytesText) · \(count(done.count))", "已释放 \(progress.freed.bytesText) · \(count(done.count))") : tr("\(count(done.count)) done", "已完成 \(count(done.count))")
+        case .finished(let code): code == 130 || code == 143 ? tr("Stopped", "已停止") : tr("Mole stopped early", "任务提前结束")
         }
     }
 
@@ -264,7 +265,7 @@ private struct RunActivity: View {
 
     /// Apps for a run over apps (slim, uninstall), steps otherwise.
     private func count(_ n: Int) -> String {
-        progress.planned.isEmpty ? "\(n) 步" : "\(n) 个应用"
+        progress.planned.isEmpty ? tr("\(n) step\(n == 1 ? "" : "s")", "\(n) 步") : tr("\(n) app\(n == 1 ? "" : "s")", "\(n) 个应用")
     }
 
     /// Freed against the plan; else items of the "[2/5]" counter. Full once Mole is done.
@@ -280,7 +281,7 @@ private struct RunActivity: View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(showsBytes ? headline.caption : "已完成步骤").caption()
+                    Text(showsBytes ? headline.caption : tr("Steps done", "已完成步骤")).caption()
                         .contentTransition(.opacity)
                     CountingValue(value: Double(showsBytes ? headline.value : Int64(done.count)), bytes: showsBytes)
                         .animation(Motion.reduced ? nil : .smooth(duration: 0.6), value: headline.value)
@@ -294,7 +295,7 @@ private struct RunActivity: View {
                 Spacer()
                 if let pos = progress.position, pos.of > 1, !finished {
                     VStack(alignment: .trailing, spacing: 12) {
-                        Text("项目").caption()
+                        Text(tr("Item", "项目")).caption()
                         DotMatrixText(text: "\(pos.at)/\(pos.of)", dot: 3.5, color: Theme.primaryText.opacity(0.8))
                     }
                 }
@@ -338,7 +339,7 @@ private struct RunActivity: View {
                         }
                         ForEach(progress.review.isEmpty ? upcoming : []) { item in
                             // After a run, what is still listed was left alone.
-                            StepRow(step: finished ? .init(id: item.id, kind: item.kind, section: nil, name: item.name, detail: "已保留", bytes: item.bytes) : item,
+                            StepRow(step: finished ? .init(id: item.id, kind: item.kind, section: nil, name: item.name, detail: tr("Kept", "已保留"), bytes: item.bytes) : item,
                                     upcoming: true, current: working && (progress.now == item.name || progress.now?.hasSuffix(" " + item.name) == true),
                                     tint: glow.color)
                                 .id("planned-\(item.id)")
@@ -458,8 +459,8 @@ private struct StepRow: View {
         // The check pops in once the row is on screen.
         .onAppear { landed = true }
         .accessibilityElement(children: .combine)
-        .accessibilityValue(review ? "即将移除" : upcoming ? (current ? "进行中" : "等待中")
-            : step.kind == .done ? "完成" : step.kind == .failed ? "失败" : "")
+        .accessibilityValue(review ? tr("Will be removed", "即将移除") : upcoming ? (current ? tr("In progress", "进行中") : tr("Waiting", "等待中"))
+            : step.kind == .done ? tr("Done", "完成") : step.kind == .failed ? tr("Failed", "失败") : "")
     }
 
     /// The detail without the size shown on the right ("12 items, 1.2GB" → "12 items").
@@ -533,10 +534,10 @@ struct Orb: View {
 
     private var accessibilityText: String {
         switch state {
-        case .working: "正在处理"
-        case .waiting: "等待确认"
-        case .done: "已完成"
-        case .failed: "已停止"
+        case .working: tr("Working", "正在处理")
+        case .waiting: tr("Waiting for you", "等待确认")
+        case .done: tr("Finished", "已完成")
+        case .failed: tr("Stopped", "已停止")
         }
     }
 

@@ -19,7 +19,7 @@ struct MoleEngine: Equatable {
     let version: String
     let homebrew: Bool
 
-    var label: String { "\(homebrew ? "Homebrew" : "内置") Mole \(version)" }
+    var label: String { tr("\(homebrew ? "Homebrew" : "Bundled") Mole \(version)", "\(homebrew ? "Homebrew" : "内置") Mole \(version)") }
 
     static func select(prefixes: [URL], fallback: MoleEngine) -> MoleEngine {
         let fm = FileManager.default

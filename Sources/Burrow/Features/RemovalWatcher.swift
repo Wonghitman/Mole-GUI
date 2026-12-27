@@ -120,19 +120,19 @@ private struct RemovalOffer: View {
 
     private var bytes: Int64 { leftovers.map(\.bytes).reduce(0, +) }
     private var title: String {
-        leftovers.count == 1 ? "已卸载 \(name(0))" : "已卸载 \(leftovers.count) 个应用"
+        leftovers.count == 1 ? tr("\(name(0)) was removed", "已卸载 \(name(0))") : tr("\(leftovers.count) apps were removed", "已卸载 \(leftovers.count) 个应用")
     }
     private var detail: String {
         switch step {
         case .offer, .cleaning:
-            let kinds = Set(leftovers.flatMap(\.kinds)).map(\.rawValue).sorted().joined(separator: ", ").lowercased()
-            return "残留 \(bytes.bytesText)，包括\(kinds)。"
+            let kinds = Set(leftovers.flatMap(\.kinds)).map(\.title).sorted().joined(separator: ", ").lowercased()
+            return tr("It left \(bytes.bytesText) behind: \(kinds).", "残留 \(bytes.bytesText)，包括\(kinds)。")
         case .done(_, let failed) where failed > 0:
-            return "\(failed) 项无法移动，请打开 Burrow 查看。"
+            return tr("Could not move \(failed) items. Open Burrow for details.", "\(failed) 项无法移动，请打开 Burrow 查看。")
         case .done(let moved, _) where moved == 0:
-            return "未移动文件，应用已恢复或文件正在使用。"
+            return tr("Nothing was moved: the app is back, or its files are in use again.", "未移动文件，应用已恢复或文件正在使用。")
         case .done(let moved, _):
-            return "已将 \(moved.bytesText) 移到废纸篓，可随时恢复。"
+            return tr("Moved \(moved.bytesText) to the Trash. You can put it back from there.", "已将 \(moved.bytesText) 移到废纸篓，可随时恢复。")
         }
     }
 
@@ -172,8 +172,8 @@ private struct RemovalOffer: View {
                 switch step {
                 case .offer:
                     VStack(spacing: 8) {
-                        Button { cleanUp() } label: { Text("移到废纸篓").frame(width: 96) }.buttonStyle(.pill)
-                        Button(action: close) { Text("暂不处理").frame(width: 96) }.buttonStyle(.pillSecondary)
+                        Button { cleanUp() } label: { Text(tr("Move to Trash", "移到废纸篓")).frame(width: 96) }.buttonStyle(.pill)
+                        Button(action: close) { Text(tr("Not now", "暂不处理")).frame(width: 96) }.buttonStyle(.pillSecondary)
                     }
                     .fixedSize()
                 case .cleaning:
@@ -194,7 +194,7 @@ private struct RemovalOffer: View {
                         .symbolRenderingMode(.palette).foregroundStyle(.black, .white)
                 }
                 .buttonStyle(.plain).offset(x: -6, y: -6)
-                .accessibilityLabel("关闭")
+                .accessibilityLabel(tr("Close", "关闭"))
             }
         }
         .onHover { hovering = $0 }

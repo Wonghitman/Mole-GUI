@@ -143,11 +143,11 @@ struct TrayMetrics: Equatable {
         image.isTemplate = true
         var labels = ["Burrow"]
         if options.cpu { labels.append("CPU \(cpu)") }
-        if options.memory { labels.append("内存 \(memory)") }
-        if options.network { labels.append("上传 \(upload)，下载 \(download)") }
-        if options.temperature { labels.append("CPU 温度 \(sensors.degrees)") }
-        if options.fan { labels.append("风扇转速 \(sensors.speed)") }
-        image.accessibilityDescription = labels.joined(separator: "，")
+        if options.memory { labels.append(tr("Memory \(memory)", "内存 \(memory)")) }
+        if options.network { labels.append(tr("Upload \(upload), download \(download)", "上传 \(upload)，下载 \(download)")) }
+        if options.temperature { labels.append(tr("CPU temperature \(sensors.degrees)", "CPU 温度 \(sensors.degrees)")) }
+        if options.fan { labels.append(tr("Fan speed \(sensors.speed)", "风扇转速 \(sensors.speed)")) }
+        image.accessibilityDescription = labels.joined(separator: tr(", ", "，"))
         return image
     }
 }

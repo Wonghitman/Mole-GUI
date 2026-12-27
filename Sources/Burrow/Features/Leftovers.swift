@@ -2,7 +2,20 @@ import SwiftUI
 
 /// What apps that are gone left in ~/Library: folders and files named after their bundle id.
 struct Leftover: Identifiable, Hashable {
-    enum Kind: String { case cache = "缓存", logs = "日志", state = "窗口状态", web = "网站数据", data = "应用数据", settings = "设置" }
+    enum Kind: String {
+        case cache, logs, state, web, data, settings
+
+        var title: String {
+            switch self {
+            case .cache: tr("Cache", "缓存")
+            case .logs: tr("Logs", "日志")
+            case .state: tr("Window state", "窗口状态")
+            case .web: tr("Web data", "网站数据")
+            case .data: tr("App data", "应用数据")
+            case .settings: tr("Settings", "设置")
+            }
+        }
+    }
     struct Item: Hashable { let path: String; let kind: Kind; let bytes: Int64 }
 
     var id: String { bundleID }
@@ -376,13 +389,13 @@ struct LeftoversView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            HeroCard(glow: .ember, label: "卸载残留", bytes: store.leftovers.map { $0.map(\.bytes).reduce(0, +) },
-                     detail: (store.leftovers.map { "\($0.count) 个已卸载应用留有文件。" } ?? "")
-                        + "查找闲置一周的缓存、日志及网站数据。对于刚删除或仍在废纸篓中的应用，还会检查设置和应用数据。所选项目将移到废纸篓。",
-                     scanning: store.scanning, progress: "正在检查资源库", checked: store.checkedAt) {
-                Button("重新扫描") { Task { await store.load() } }.buttonStyle(.pillSecondary).disabled(store.scanning)
+            HeroCard(glow: .ember, label: tr("App leftovers", "卸载残留"), bytes: store.leftovers.map { $0.map(\.bytes).reduce(0, +) },
+                     detail: (store.leftovers.map { tr("Removed apps with leftovers · \($0.count). ", "\($0.count) 个已卸载应用留有文件。") } ?? "")
+                        + tr("Caches, logs and web data unused for a week; settings and data too while the app is in the Trash or was just deleted. Everything goes to the Trash.", "查找闲置一周的缓存、日志及网站数据。对于刚删除或仍在废纸篓中的应用，还会检查设置和应用数据。所选项目将移到废纸篓。"),
+                     scanning: store.scanning, progress: tr("Looking through your Library", "正在检查资源库"), checked: store.checkedAt) {
+                Button(tr("Rescan", "重新扫描")) { Task { await store.load() } }.buttonStyle(.pillSecondary).disabled(store.scanning)
                     .keyboardShortcut("r", modifiers: .command)
-                Button(allSelected ? "取消全选" : "全选") {
+                Button(allSelected ? tr("Select none", "取消全选") : tr("Select all", "全选")) {
                     selected = allSelected ? [] : Set(all.map(\.id))
                 }
                 .buttonStyle(.pillSecondary)
@@ -390,12 +403,12 @@ struct LeftoversView: View {
             }
 
             if !failed.isEmpty {
-                Label("\(failed.count) 项无法移到废纸篓。", systemImage: "exclamationmark.triangle.fill")
+                Label(tr("Could not move \(failed.count) items to the Trash.", "\(failed.count) 项无法移到废纸篓。"), systemImage: "exclamationmark.triangle.fill")
                     .font(.system(size: 12.5)).foregroundStyle(Theme.danger)
             }
 
             if let leftovers = store.leftovers, leftovers.isEmpty {
-                EmptyState(symbol: "checkmark.seal", text: "未发现卸载残留。")
+                EmptyState(symbol: "checkmark.seal", text: tr("No leftovers of removed apps.", "未发现卸载残留。"))
             }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 360), spacing: 14)], spacing: 14) {
                 ForEach(all) { left in
@@ -412,7 +425,7 @@ struct LeftoversView: View {
                             Text(left.name).font(.system(size: 13, weight: .medium)).lineLimit(1)
                             Text(left.bundleID).font(.system(size: 11, design: .monospaced))
                                 .foregroundStyle(Theme.tertiaryText).lineLimit(1).truncationMode(.middle)
-                            Text("修改于 \(left.lastUsed.formatted(.relative(presentation: .named))) · \(left.kinds.map(\.rawValue).joined(separator: ", "))")
+                            Text(tr("Changed \(left.lastUsed.formatted(.relative(presentation: .named).locale(AppLanguage.current.locale))) · \(left.kinds.map(\.title).joined(separator: ", "))", "修改于 \(left.lastUsed.formatted(.relative(presentation: .named).locale(AppLanguage.current.locale))) · \(left.kinds.map(\.title).joined(separator: ", "))"))
                                 .caption().lineLimit(1)
                         }
                         Spacer(minLength: 8)
@@ -422,7 +435,7 @@ struct LeftoversView: View {
                     .contextMenu {
                         Text(left.bundleID)
                         ForEach(left.items, id: \.path) { item in
-                            Button("在访达中显示\(item.kind.rawValue.lowercased())") {
+                            Button(tr("Show \(item.kind.title.lowercased()) in Finder", "在访达中显示\(item.kind.title.lowercased())")) {
                                 NSWorkspace.shared.selectFile(item.path, inFileViewerRootedAtPath: "")
                             }
                         }
@@ -431,9 +444,9 @@ struct LeftoversView: View {
             }
         }
         .bottomBar(!selected.isEmpty) {
-            SelectionBar(glow: .ember, title: "\(chosen.count) 个应用 · \(chosen.map(\.bytes).reduce(0, +).bytesText)",
-                         subtitle: "残留文件将移到废纸篓，之后可以恢复。", clear: { selected.removeAll() }) {
-                Button("移到废纸篓") { askToTrash() }.buttonStyle(.pill)
+            SelectionBar(glow: .ember, title: tr("Apps · \(chosen.count) · \(chosen.map(\.bytes).reduce(0, +).bytesText)", "\(chosen.count) 个应用 · \(chosen.map(\.bytes).reduce(0, +).bytesText)"),
+                         subtitle: tr("Their leftovers go to the Trash, so you can put them back.", "残留文件将移到废纸篓，之后可以恢复。"), clear: { selected.removeAll() }) {
+                Button(tr("Move to Trash", "移到废纸篓")) { askToTrash() }.buttonStyle(.pill)
             }
         }
         .confirmation($confirm)
@@ -447,9 +460,9 @@ struct LeftoversView: View {
 
     private func askToTrash() {
         let items = chosen.flatMap(\.items).count
-        confirm = .init(title: "将 \(chosen.count) 个已卸载应用的残留文件移到废纸篓？",
-                        message: "\(items) 项，共 \(chosen.map(\.bytes).reduce(0, +).bytesText)，可从废纸篓恢复。",
-                        button: "移到废纸篓") {
+        confirm = .init(title: tr("Move leftovers from the selected apps to the Trash (\(chosen.count))?", "将 \(chosen.count) 个已卸载应用的残留文件移到废纸篓？"),
+                        message: tr("\(items) items, \(chosen.map(\.bytes).reduce(0, +).bytesText). You can restore them from the Trash.", "\(items) 项，共 \(chosen.map(\.bytes).reduce(0, +).bytesText)，可从废纸篓恢复。"),
+                        button: tr("Move to Trash", "移到废纸篓")) {
             let picked = chosen
             selected.removeAll()
             Task { failed = await store.trash(picked) }

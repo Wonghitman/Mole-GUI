@@ -219,8 +219,8 @@ struct AnalyzePage: View {
     @ViewState private var trashError: String?
 
     private let places: [(String, String?)] = [
-        ("整台 Mac", nil), ("个人目录", "~"), ("下载", "~/Downloads"), ("文稿", "~/Documents"),
-        ("资源库", "~/Library"), ("应用程序", "/Applications"), ("磁盘", "/Volumes"),
+        (tr("Whole Mac", "整台 Mac"), nil), (tr("Your home folder", "个人目录"), "~"), (tr("Downloads", "下载"), "~/Downloads"), (tr("Documents", "文稿"), "~/Documents"),
+        (tr("Library", "资源库"), "~/Library"), (tr("Applications", "应用程序"), "/Applications"), (tr("Volumes", "磁盘"), "/Volumes"),
     ]
 
     private var entries: [AnalyzeResult.Entry] {
@@ -237,7 +237,7 @@ struct AnalyzePage: View {
         let rest = entries.dropFirst(big.count)
         var out = big.map { MapTile(id: $0.id, name: $0.name, size: $0.size, entry: $0) }
         if !rest.isEmpty {
-            out.append(MapTile(id: "other", name: "另有 \(rest.count) 项", size: rest.map(\.size).reduce(0, +), entry: nil))
+            out.append(MapTile(id: "other", name: tr("\(rest.count) more", "另有 \(rest.count) 项"), size: rest.map(\.size).reduce(0, +), entry: nil))
         }
         return out
     }
@@ -262,7 +262,7 @@ struct AnalyzePage: View {
                 .mask(LinearGradient(stops: [.init(color: .black, location: 0),
                                              .init(color: .black, location: 0.94), .init(color: .clear, location: 1)],
                                      startPoint: .leading, endPoint: .trailing))
-                CircleIconButton(symbol: "folder", help: "选择其他文件夹…") { choose() }
+                CircleIconButton(symbol: "folder", help: tr("Map another folder…", "选择其他文件夹…")) { choose() }
             }
 
             breadcrumb
@@ -294,17 +294,17 @@ struct AnalyzePage: View {
                         if map.loading, !map.remeasuring {
                             VStack(spacing: 10) {
                                 ProgressView().tint(Theme.primaryText)
-                                Text("正在计算“\(currentName)”的大小…").font(.system(size: 13, weight: .medium))
-                                HStack(spacing: 4) { Text("大型文件夹需要一些时间 ·"); Elapsed(since: map.startedAt) }.caption()
+                                Text(tr("Mole is measuring \(currentName)…", "正在计算“\(currentName)”的大小…")).font(.system(size: 13, weight: .medium))
+                                HStack(spacing: 4) { Text(tr("Large folders take a minute ·", "大型文件夹需要一些时间 ·")); Elapsed(since: map.startedAt) }.caption()
                             }
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(.black.opacity(0.55)))
                             .transition(.opacity)
                         } else if let error = map.error {
-                            EmptyState(symbol: "exclamationmark.triangle", text: "无法分析“\(currentName)”", detail: error,
-                                       actionTitle: "重试", action: map.reload)
+                            EmptyState(symbol: "exclamationmark.triangle", text: tr("Mole could not map \(currentName)", "无法分析“\(currentName)”"), detail: error,
+                                       actionTitle: tr("Try again", "重试"), action: map.reload)
                         } else if entries.isEmpty {
-                            EmptyState(symbol: "square.grid.3x3", text: map.result == nil ? "请选择上方的位置开始分析。" : "文件夹为空。")
+                            EmptyState(symbol: "square.grid.3x3", text: map.result == nil ? tr("Pick a place above to map it.", "请选择上方的位置开始分析。") : tr("This folder is empty.", "文件夹为空。"))
                         }
                     }
                     .animation(Motion.quick, value: map.loading)
@@ -324,7 +324,7 @@ struct AnalyzePage: View {
     /// "~/Library", but a bare "~" reads as a typo: say what it is.
     private static func placeLabel(_ path: String) -> String {
         let short = (path as NSString).abbreviatingWithTildeInPath
-        return short == "~" ? "个人目录" : short
+        return short == "~" ? tr("Your home folder", "个人目录") : short
     }
 
     private var overview: some View {
@@ -356,13 +356,13 @@ struct AnalyzePage: View {
                     .accessibilityAddTraits(.isButton)
                 }
             }
-            Label("这些位置有重叠，例如个人目录包含资源库和下载文件夹，大小不能直接相加。",
+            Label(tr("These places overlap (your Home includes your Library and Downloads), so their sizes do not add up.", "这些位置有重叠，例如个人目录包含资源库和下载文件夹，大小不能直接相加。"),
                   systemImage: "info.circle").font(.system(size: 12)).foregroundStyle(Theme.secondaryText)
 
             if !insights.isEmpty {
                 GlowCard(glow: .graphite, style: .plain, padding: 18) {
                     VStack(alignment: .leading, spacing: 12) {
-                        Text("建议查看").cardTitle()
+                        Text(tr("Worth a look", "建议查看")).cardTitle()
                         ForEach(insights) { entry in
                             HStack(spacing: 12) {
                                 Image(systemName: entry.cleanable == true ? "sparkles" : "eye")
@@ -372,7 +372,7 @@ struct AnalyzePage: View {
                                     Text((entry.path as NSString).abbreviatingWithTildeInPath).font(.system(size: 11)).foregroundStyle(Theme.tertiaryText)
                                 }
                                 Spacer()
-                                if entry.cleanable == true { Tag(text: "可清理", color: Theme.accent) }
+                                if entry.cleanable == true { Tag(text: tr("Cleanable", "可清理"), color: Theme.accent) }
                                 Text(entry.size > 0 ? entry.size.bytesText : "–")
                                     .font(.system(size: 12.5)).monospacedDigit().frame(width: 84, alignment: .trailing)
                             }
@@ -389,13 +389,13 @@ struct AnalyzePage: View {
     }
 
     private var currentName: String {
-        guard let path = map.current else { return "这台 Mac" }
+        guard let path = map.current else { return tr("This Mac", "这台 Mac") }
         return (path as NSString).lastPathComponent.isEmpty ? path : (path as NSString).lastPathComponent
     }
 
     private var breadcrumb: some View {
         HStack(spacing: 6) {
-            Button("这台 Mac") { map.jump(to: nil) }.buttonStyle(.plain)
+            Button(tr("This Mac", "这台 Mac")) { map.jump(to: nil) }.buttonStyle(.plain)
                 .foregroundStyle(map.trail.isEmpty ? Theme.primaryText : Theme.secondaryText)
             ForEach(Array(map.trail.enumerated()), id: \.offset) { i, path in
                 Image(systemName: "chevron.right").font(.system(size: 10)).foregroundStyle(Theme.tertiaryText)
@@ -411,14 +411,14 @@ struct AnalyzePage: View {
                 Text("·").foregroundStyle(Theme.tertiaryText)
             } else if let at = map.measuredAt, !map.loading {
                 CheckedAgo(date: at)
-                Button("重新扫描") { map.reload() }.buttonStyle(.plain)
+                Button(tr("Rescan", "重新扫描")) { map.reload() }.buttonStyle(.plain)
                     .font(.system(size: 12, weight: .semibold)).foregroundStyle(.white)
                     .keyboardShortcut("r", modifiers: .command)
-                    .help("重新计算此文件夹的大小 (⌘R)")
+                    .help(tr("Measure this folder again (⌘R)", "重新计算此文件夹的大小 (⌘R)"))
                 Text("·").foregroundStyle(Theme.tertiaryText)
             }
             if isOverview {
-                if let used = StartupDisk.read()?.used { Text("本机已用 \(used.bytesText)").font(.system(size: 13, weight: .semibold)) }
+                if let used = StartupDisk.read()?.used { Text(tr("\(used.bytesText) used on this Mac", "本机已用 \(used.bytesText)")).font(.system(size: 13, weight: .semibold)) }
             } else if let total = map.result?.entries?.map(\.size).reduce(0, +), total > 0 {
                 Text(total.bytesText).font(.system(size: 13, weight: .semibold))
             }
@@ -481,22 +481,22 @@ struct AnalyzePage: View {
     }
 
     @ViewBuilder private func menu(for entry: AnalyzeResult.Entry) -> some View {
-        if entry.isDirectory { Button("打开") { map.open(entry.path) } }
-        Button("在访达中显示") { NSWorkspace.shared.selectFile(entry.path, inFileViewerRootedAtPath: "") }
+        if entry.isDirectory { Button(tr("Open", "打开")) { map.open(entry.path) } }
+        Button(tr("Show in Finder", "在访达中显示")) { NSWorkspace.shared.selectFile(entry.path, inFileViewerRootedAtPath: "") }
         if !isOverview, !entry.isInsight,
            TrashPolicy.allows(entry.path, inside: map.current, home: FileManager.default.homeDirectoryForCurrentUser.path),
            FileManager.default.fileExists(atPath: entry.path) {
             Divider()
-            Button("移到废纸篓…", role: .destructive) {
-                confirm = .init(title: "将“\(entry.name)”移到废纸篓？",
-                                message: "大小 \(entry.size.bytesText)，位置 \((entry.path as NSString).abbreviatingWithTildeInPath)。可从废纸篓恢复。",
-                                button: "移到废纸篓") {
+            Button(tr("Move to Trash…", "移到废纸篓…"), role: .destructive) {
+                confirm = .init(title: tr("Move \(entry.name) to the Trash?", "将“\(entry.name)”移到废纸篓？"),
+                                message: tr("\(entry.size.bytesText) at \((entry.path as NSString).abbreviatingWithTildeInPath). You can restore it from the Trash.", "大小 \(entry.size.bytesText)，位置 \((entry.path as NSString).abbreviatingWithTildeInPath)。可从废纸篓恢复。"),
+                                button: tr("Move to Trash", "移到废纸篓")) {
                     if Trash.move([entry.path]).isEmpty {
                         trashError = nil
                         map.forgetAndReload()
                     } else {
                         withAnimation(Motion.quick) {
-                            trashError = "无法将“\(entry.name)”移到废纸篓，可能属于系统或其他用户。"
+                            trashError = tr("\(entry.name) could not be moved to the Trash. It may belong to macOS or another user.", "无法将“\(entry.name)”移到废纸篓，可能属于系统或其他用户。")
                         }
                     }
                 }

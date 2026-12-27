@@ -144,7 +144,7 @@ private struct SidebarItem: View {
         .animation(Motion.quick, value: busy)
         .help(page.title + "  ⌘" + String(page.shortcut.character))
         .accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityValue(busy ? "正在扫描" : "")
+        .accessibilityValue(busy ? tr("Scanning", "正在扫描") : "")
     }
 }
 

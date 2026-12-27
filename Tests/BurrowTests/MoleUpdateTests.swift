@@ -62,7 +62,7 @@ struct MoleUpdateTests {
 extension MoleUpdateTests {
     @Test func startupChecksAreQuietUnlessNewer() {
         #expect(MoleUpdateState.checked(latest: nil, atLaunch: true) == .idle)
-        #expect(MoleUpdateState.checked(latest: nil, atLaunch: false) == .message("当前引擎已是最新版本"))
+        #expect(MoleUpdateState.checked(latest: nil, atLaunch: false) == .message(tr("Mole is up to date.", "当前引擎已是最新版本")))
         let state = MoleUpdateState.checked(latest: "1.79.0", atLaunch: true)
         #expect(state == .available("1.79.0"))
         #expect(!state.running)

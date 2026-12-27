@@ -88,7 +88,7 @@ struct UninstallPage: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            PillPicker(selection: $showLeftovers, options: [("应用", false), ("残留文件", true)])
+            PillPicker(selection: $showLeftovers, options: [(tr("Apps", "应用"), false), (tr("Leftovers", "残留文件"), true)])
             if showLeftovers {
                 LeftoversView(store: leftovers).transition(.opacity)
             } else {
@@ -100,28 +100,28 @@ struct UninstallPage: View {
     private var installed: some View {
         VStack(alignment: .leading, spacing: 20) {
             HStack(spacing: 12) {
-                SearchField(text: $query, prompt: catalog.apps.isEmpty ? "搜索应用" : "搜索 \(catalog.apps.count) 个应用",
+                SearchField(text: $query, prompt: catalog.apps.isEmpty ? tr("Search apps", "搜索应用") : tr("Search \(catalog.apps.count) apps", "搜索 \(catalog.apps.count) 个应用"),
                             focused: $searchFocused)
-                PillPicker(selection: $sortBySize, options: [("大小优先", true), ("按名称", false)])
+                PillPicker(selection: $sortBySize, options: [(tr("Largest", "大小优先"), true), (tr("A–Z", "按名称"), false)])
                 if let at = catalog.checkedAt, !catalog.loading { CheckedAgo(date: at) }
-                CircleIconButton(symbol: "arrow.clockwise", help: "刷新应用列表") { Task { await catalog.load() } }
+                CircleIconButton(symbol: "arrow.clockwise", help: tr("Reload the app list", "刷新应用列表")) { Task { await catalog.load() } }
                     .keyboardShortcut("r", modifiers: .command)
                     .disabled(catalog.loading)
-                Button("搜索") { searchFocused = true }.keyboardShortcut("f", modifiers: .command)
+                Button(tr("Search", "搜索")) { searchFocused = true }.keyboardShortcut("f", modifiers: .command)
                     .opacity(0).frame(width: 0, height: 0).accessibilityHidden(true)
             }
 
             if catalog.apps.isEmpty {
                 if let error = catalog.error {
-                    EmptyState(symbol: "exclamationmark.triangle", text: "无法读取应用列表", detail: error,
-                               actionTitle: "重试") { Task { await catalog.load() } }
+                    EmptyState(symbol: "exclamationmark.triangle", text: tr("Mole could not list your apps", "无法读取应用列表"), detail: error,
+                               actionTitle: tr("Try again", "重试")) { Task { await catalog.load() } }
                 } else if catalog.loading {
                     skeleton
                 } else {
-                    EmptyState(symbol: "app.dashed", text: "未找到应用。")
+                    EmptyState(symbol: "app.dashed", text: tr("No apps found.", "未找到应用。"))
                 }
             } else if visible.isEmpty {
-                EmptyState(symbol: "magnifyingglass", text: "找不到匹配“\(query)”的应用。", actionTitle: "清空搜索") { query = "" }
+                EmptyState(symbol: "magnifyingglass", text: tr("No app matches “\(query)”.", "找不到匹配“\(query)”的应用。"), actionTitle: tr("Clear search", "清空搜索")) { query = "" }
             } else {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 210), spacing: 14)], spacing: 14) {
                     ForEach(visible) { app in
@@ -132,7 +132,7 @@ struct UninstallPage: View {
                 }
                 .animation(Motion.spring, value: sortBySize)
                 .animation(Motion.quick, value: query)
-                Text("大小仅包含应用本身，关联文件会在预览中列出。").caption()
+                Text(tr("Sizes are the app bundles as Mole measured them. Leftovers are listed in the preview.", "大小仅包含应用本身，关联文件会在预览中列出。")).caption()
             }
         }
         .bottomBar(!selected.isEmpty) { actionBar }
@@ -151,23 +151,23 @@ struct UninstallPage: View {
                     .shimmer()
             }
         }
-        .accessibilityLabel("正在查找应用")
+        .accessibilityLabel(tr("Finding your apps", "正在查找应用"))
     }
 
     private var actionBar: some View {
-        SelectionBar(glow: .ember, title: "已选 \(chosen.count) 个 · \(chosenBytes.bytesText)",
+        SelectionBar(glow: .ember, title: tr("\(chosen.count) selected · \(chosenBytes.bytesText)", "已选 \(chosen.count) 个 · \(chosenBytes.bytesText)"),
                      subtitle: chosen.prefix(3).map(\.name).joined(separator: ", ") + (chosen.count > 3 ? "…" : ""),
                      clear: { selected.removeAll() }) {
-            Toggle("包含个人数据", isOn: $withData).toggleStyle(.switch).controlSize(.small)
-                .help("同时移除找到的应用文稿和设置")
-            Toggle("跳过废纸篓", isOn: $permanent).toggleStyle(.switch).controlSize(.small)
-                .help("永久删除，无法从废纸篓恢复")
-            Button("预览") {
-                model.run("预览卸载", ["uninstall", "--dry-run"] + flags + names, plan: chosenBytes)
+            Toggle(tr("Personal data too", "包含个人数据"), isOn: $withData).toggleStyle(.switch).controlSize(.small)
+                .help(tr("Also remove the app's documents and settings Mole finds", "同时移除找到的应用文稿和设置"))
+            Toggle(tr("Skip Trash", "跳过废纸篓"), isOn: $permanent).toggleStyle(.switch).controlSize(.small)
+                .help(tr("Delete for good instead of moving to the Trash", "永久删除，无法从废纸篓恢复"))
+            Button(tr("Preview", "预览")) {
+                model.run(tr("Preview uninstall", "预览卸载"), ["uninstall", "--dry-run"] + flags + names, plan: chosenBytes)
             }
             .buttonStyle(.pillSecondary)
-            .help("查看将要移除的文件，不会执行删除")
-            Button("卸载") { askToUninstall() }.buttonStyle(.pill)
+            .help(tr("See every file Mole would remove, without removing anything", "查看将要移除的文件，不会执行删除"))
+            Button(tr("Uninstall", "卸载")) { askToUninstall() }.buttonStyle(.pill)
         }
     }
 
@@ -175,11 +175,11 @@ struct UninstallPage: View {
     private var flags: [String] { (withData ? ["--with-data"] : []) + (permanent ? ["--permanent"] : []) }
 
     private func askToUninstall() {
-        confirm = .init(title: "卸载 \(chosen.count) 个应用？",
-                        message: permanent ? "应用及关联文件将永久删除。Mole 会显示完整列表，再次要求确认。" :
-                            "应用及关联文件将移到废纸篓，可恢复。Mole 会显示完整列表，再次要求确认。",
-                        button: "卸载") {
-            model.run("正在卸载", ["uninstall"] + flags + names, plan: chosenBytes) {
+        confirm = .init(title: tr("Uninstall selected apps (\(chosen.count))?", "卸载 \(chosen.count) 个应用？"),
+                        message: permanent ? tr("Apps and their leftovers are deleted for good. Mole shows the full list and asks once more.", "应用及关联文件将永久删除。Mole 会显示完整列表，再次要求确认。") :
+                            tr("Apps and their leftovers go to the Trash, so you can still restore them. Mole shows the full list and asks once more.", "应用及关联文件将移到废纸篓，可恢复。Mole 会显示完整列表，再次要求确认。"),
+                        button: tr("Uninstall", "卸载")) {
+            model.run(tr("Uninstalling", "正在卸载"), ["uninstall"] + flags + names, plan: chosenBytes) {
                 selected.removeAll()
                 Task {
                     await catalog.load()
@@ -200,11 +200,11 @@ private struct AppTile: View {
             AppIcon(path: app.path, size: 40)
             VStack(alignment: .leading, spacing: 3) {
                 Text(app.name).font(.system(size: 13.5, weight: .medium)).lineLimit(1)
-                Text(app.bytes.map(\.bytesText) ?? "大小未知").caption().monospacedDigit()
+                Text(app.bytes.map(\.bytesText) ?? tr("Size unknown", "大小未知")).caption().monospacedDigit()
             }
         }
         .contextMenu {
-            Button("在访达中显示") { NSWorkspace.shared.selectFile(app.path, inFileViewerRootedAtPath: "") }
+            Button(tr("Show in Finder", "在访达中显示")) { NSWorkspace.shared.selectFile(app.path, inFileViewerRootedAtPath: "") }
             if let id = app.bundle_id { Text(id) }
         }
     }
@@ -223,13 +223,13 @@ struct SearchField: View {
             if !text.isEmpty {
                 Button { text = "" } label: { Image(systemName: "xmark.circle.fill") }
                     .buttonStyle(.plain).foregroundStyle(Theme.secondaryText)
-                    .accessibilityLabel("清空搜索")
+                    .accessibilityLabel(tr("Clear search", "清空搜索"))
             }
         }
         .padding(.horizontal, 14)
         .frame(height: 38)
         .background(Capsule().fill(Theme.primaryText.opacity(0.07)))
         .overlay(Pill().strokeBorder(focused.wrappedValue ? Theme.primaryText.opacity(0.3) : Theme.hairline))
-        .help("搜索 (⌘F)")
+        .help(tr("Search (⌘F)", "搜索 (⌘F)"))
     }
 }

@@ -107,9 +107,9 @@ enum MemoryPressure: Int32 {
 
     var label: String {
         switch self {
-        case .normal: "正常"
-        case .warning: "偏高"
-        case .critical: "严重"
+        case .normal: tr("Normal", "正常")
+        case .warning: tr("High", "偏高")
+        case .critical: tr("Critical", "严重")
         }
     }
 
@@ -146,10 +146,10 @@ struct OverviewPage: View {
             HStack(spacing: 18) {
                 processesCard(s).frame(maxWidth: .infinity)
                 VStack(spacing: 14) {
-                    ScanQuickAction(title: "缓存与日志", scan: model.clean, glow: .magenta, bytes: \.total, liveBytes: \.bytes) {
+                    ScanQuickAction(title: tr("Caches and logs", "缓存与日志"), scan: model.clean, glow: .magenta, bytes: \.total, liveBytes: \.bytes) {
                         model.page = .clean
                     }
-                    ScanQuickAction(title: "项目构建目录", scan: model.purge, glow: .blue, bytes: \.bytes) {
+                    ScanQuickAction(title: tr("Project build folders", "项目构建目录"), scan: model.purge, glow: .blue, bytes: \.bytes) {
                         model.page = .projects
                     }
                     InstallersQuickAction(store: model.installers) { model.page = .installers }
@@ -161,8 +161,8 @@ struct OverviewPage: View {
         .redacted(reason: s == nil && monitor.failed == nil ? .placeholder : [])
         .overlay {
             if let failed = monitor.failed {
-                EmptyState(symbol: "waveform.path.ecg", text: "实时监控已停止", detail: failed,
-                           actionTitle: "重新启动") { monitor.start() }
+                EmptyState(symbol: "waveform.path.ecg", text: tr("Live status stopped", "实时监控已停止"), detail: failed,
+                           actionTitle: tr("Restart", "重新启动")) { monitor.start() }
                     .background(RoundedRectangle(cornerRadius: Theme.radius, style: .continuous).fill(.black.opacity(0.7)))
             }
         }
@@ -177,18 +177,18 @@ struct OverviewPage: View {
         return GlowCard(glow: .blue, style: .rim) {
             VStack(alignment: .leading) {
                 HStack {
-                    Text("可用空间").cardTitle()
+                    Text(tr("Available space", "可用空间")).cardTitle()
                     Spacer()
-                    if let p = disk?.purgeable, p > 0 { Tag(text: "可释放 \(p.bytesText)") }
+                    if let p = disk?.purgeable, p > 0 { Tag(text: tr("\(p.bytesText) purgeable", "可释放 \(p.bytesText)")) }
                 }
                 Spacer()
-                MetricValue(value: disk == nil ? "-" : free.metric.value, unit: disk == nil ? "" : free.metric.unit + " 可用", dot: 7, live: true)
+                MetricValue(value: disk == nil ? "-" : free.metric.value, unit: disk == nil ? "" : free.metric.unit + tr(" free", " 可用"), dot: 7, live: true)
                 Spacer()
                 DotMeter(value: used, count: 48)
                 HStack {
-                    Text("\(disk?.used.bytesText ?? "–") 已用").caption()
+                    Text(tr("\(disk?.used.bytesText ?? "–") used", "\(disk?.used.bytesText ?? "–") 已用")).caption()
                     Spacer()
-                    Text("\(disk?.total.bytesText ?? "–") 总容量").caption()
+                    Text(tr("\(disk?.total.bytesText ?? "–") total", "\(disk?.total.bytesText ?? "–") 总容量")).caption()
                 }
             }
         }
@@ -199,15 +199,15 @@ struct OverviewPage: View {
         let score = health?.score ?? 0
         return GlowCard(glow: .sage, style: .core) {
             VStack(alignment: .leading) {
-                Text("健康评分").cardTitle()
+                Text(tr("Health score", "健康评分")).cardTitle()
                 ZStack(alignment: .bottom) {
                     ArcTicks(value: Double(score) / 100, color: health == nil ? Theme.secondaryText : score >= 70 ? Theme.accent : score >= 45 ? .orange : Theme.danger)
                     VStack(spacing: 6) {
                         DotMatrixText(text: health == nil ? "-" : "\(score)", dot: 5)
-                        Text((health?.score).map { $0 >= 90 ? "状态良好" : $0 >= 70 ? "运行正常" : "建议检查" } ?? "正在检测").caption().lineLimit(1)
+                        Text((health?.score).map { $0 >= 90 ? tr("Excellent", "状态良好") : $0 >= 70 ? tr("Good", "运行正常") : tr("Needs attention", "建议检查") } ?? tr("Checking…", "正在检测")).caption().lineLimit(1)
                     }
                     .accessibilityElement(children: .combine)
-                    .accessibilityLabel(health == nil ? "正在检测健康评分" : "健康评分 \(score) / 100，\(health?.message ?? "")")
+                    .accessibilityLabel(health == nil ? tr("Checking health", "正在检测健康评分") : tr("Health score \(score) of 100, \(health?.message ?? "")", "健康评分 \(score) / 100，\(health?.message ?? "")"))
                 }
             }
         }
@@ -221,7 +221,7 @@ struct OverviewPage: View {
                 MetricValue(value: String(format: "%.0f", s?.cpu?.usage ?? 0), unit: "%", dot: 4.5, live: true)
                 BarSpark(values: s?.cpu?.per_core ?? [], color: Theme.primaryText, maxValue: 100)
                     .frame(height: 34)
-                Text("负载 \(String(format: "%.2f", s?.cpu?.load1 ?? 0)) · \(s?.procs ?? 0) 个进程").caption()
+                Text(tr("Load \(String(format: "%.2f", s?.cpu?.load1 ?? 0)) · \(s?.procs ?? 0) processes", "负载 \(String(format: "%.2f", s?.cpu?.load1 ?? 0)) · \(s?.procs ?? 0) 个进程")).caption()
                 Spacer(minLength: 0)
             }
         }
@@ -232,9 +232,9 @@ struct OverviewPage: View {
         return GlowCard(glow: .magenta, style: .rim, padding: 18) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Text("内存").cardTitle()
+                    Text(tr("Memory", "内存")).cardTitle()
                     Spacer()
-                    if let p = monitor.pressure, p != .normal { Tag(text: "内存压力\(p.label.lowercased())", color: p.color) }
+                    if let p = monitor.pressure, p != .normal { Tag(text: tr("Pressure \(p.label.lowercased())", "内存压力\(p.label.lowercased())"), color: p.color) }
                 }
                 .frame(height: 24)
                 MetricValue(value: String(format: "%.0f", m?.used_percent ?? 0), unit: "%", dot: 4.5, live: true)
@@ -249,17 +249,17 @@ struct OverviewPage: View {
         let b = s?.batteries?.first
         return GlowCard(glow: .ember, style: .core, padding: 18) {
             VStack(alignment: .leading, spacing: 10) {
-                HStack { Text("电池").cardTitle(); Spacer(); if let st = b?.status { Tag(text: st) } }
+                HStack { Text(tr("Battery", "电池")).cardTitle(); Spacer(); if let st = b?.status { Tag(text: st) } }
                     .frame(height: 24)
                 if let b {
                     MetricValue(value: String(format: "%.0f", b.percent ?? 0), unit: "%", dot: 4.5, live: true)
-                    Text([b.health, b.cycle_count.map { "\($0) 次循环" }].compactMap { $0 }.joined(separator: " · ")).caption()
+                    Text([b.health, b.cycle_count.map { tr("\($0) cycles", "\($0) 次循环") }].compactMap { $0 }.joined(separator: " · ")).caption()
                         .lineLimit(1)
                 } else {
                     Image(systemName: "powerplug").font(.system(size: 30, weight: .light))
-                    Text(s == nil ? "–" : "已接入电源").caption()
+                    Text(s == nil ? "–" : tr("No battery, on power", "已接入电源")).caption()
                 }
-                if let w = s?.thermal?.system_power, w > 0 { Text(String(format: "功耗 %.1f W", w)).caption() }
+                if let w = s?.thermal?.system_power, w > 0 { Text(String(format: tr("Drawing %.1f W", "功耗 %.1f W"), w)).caption() }
                 Spacer(minLength: 0)
             }
         }
@@ -271,12 +271,12 @@ struct OverviewPage: View {
         let tx = (s?.network ?? []).compactMap(\.tx_rate_mbs).reduce(0, +)
         return GlowCard(glow: .graphite, style: .core, padding: 18) {
             VStack(alignment: .leading, spacing: 10) {
-                Text("网络").cardTitle().frame(height: 24)
-                MetricValue(value: String(format: "%.1f", rx), unit: "MB/s 下载", dot: 4.5, live: true)
+                Text(tr("Network", "网络")).cardTitle().frame(height: 24)
+                MetricValue(value: String(format: "%.1f", rx), unit: tr("MB/s in", "MB/s 下载"), dot: 4.5, live: true)
                 // A floor of 1 MB/s keeps an idle line flat instead of blowing tiny noise up to full height.
                 BarSpark(values: monitor.rxHistory, color: Theme.accent, maxValue: max(monitor.rxHistory.max() ?? 0, 1))
                     .frame(height: 34)
-                Text(String(format: "上传 %.2f MB/s", tx)).caption()
+                Text(String(format: tr("%.2f MB/s out", "上传 %.2f MB/s"), tx)).caption()
                 Spacer(minLength: 0)
             }
         }
@@ -286,9 +286,9 @@ struct OverviewPage: View {
         GlowCard(glow: .graphite, style: .plain) {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
-                    Text("高占用进程").cardTitle()
+                    Text(tr("Busiest processes", "高占用进程")).cardTitle()
                     Spacer()
-                    Text(s?.uptime.map { "已运行 \($0)" } ?? "").caption()
+                    Text(s?.uptime.map { tr("Up \($0)", "已运行 \($0)") } ?? "").caption()
                 }
                 ForEach(s?.top_processes ?? []) { p in
                     HStack {
@@ -361,14 +361,14 @@ struct ScanQuickAction<Report>: View {
     private var value: String {
         if scan.scanning, let r = scan.current { return r[keyPath: liveBytes ?? bytes].bytesText }
         if let r = scan.report { return r[keyPath: bytes].bytesText }
-        if scan.scanning { return "正在扫描…" }
-        return scan.error == nil ? "立即检查" : "重试"
+        if scan.scanning { return tr("Scanning…", "正在扫描…") }
+        return scan.error == nil ? tr("Check now", "立即检查") : tr("Try again", "重试")
     }
 
     private var detail: String {
-        if scan.scanning { return "已发现" }
-        if let at = scan.finishedAt { return "检查于 \(at.formatted(.relative(presentation: .named)))" }
-        return scan.error == nil ? "扫描可释放的空间" : "上次扫描未完成"
+        if scan.scanning { return tr("Found so far", "已发现") }
+        if let at = scan.finishedAt { return tr("Checked \(at.formatted(.relative(presentation: .named).locale(AppLanguage.current.locale)))", "检查于 \(at.formatted(.relative(presentation: .named).locale(AppLanguage.current.locale)))") }
+        return scan.error == nil ? tr("Scan to see what Mole can free", "扫描可释放的空间") : tr("The last scan did not finish", "上次扫描未完成")
     }
 }
 
@@ -378,9 +378,9 @@ struct InstallersQuickAction: View {
 
     var body: some View {
         let files = store.files ?? []
-        QuickAction(title: "旧安装包",
-                    value: store.files == nil ? "正在查找…" : files.map(\.bytes).reduce(0, +).bytesText,
-                    detail: store.files == nil ? "" : "\(files.count) 个文件，来自下载等目录",
+        QuickAction(title: tr("Old installers", "旧安装包"),
+                    value: store.files == nil ? tr("Looking…", "正在查找…") : files.map(\.bytes).reduce(0, +).bytesText,
+                    detail: store.files == nil ? "" : tr("\(files.count) files in Downloads and other folders", "\(files.count) 个文件，来自下载等目录"),
                     busy: store.scanning, glow: .ember, action: action)
     }
 }

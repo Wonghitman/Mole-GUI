@@ -52,13 +52,13 @@ struct MoleUpdateCard: View {
         HStack(spacing: 12) {
             BurrowMark().frame(width: 32, height: 32)
             VStack(alignment: .leading, spacing: 4) {
-                Text("Mole 有新版本").font(.system(size: 14, weight: .semibold))
+                Text(tr("Mole update available", "Mole 有新版本")).font(.system(size: 14, weight: .semibold))
                 Text("\(current) → \(latest)").font(.system(size: 12)).foregroundStyle(Theme.secondaryText)
             }
             Spacer()
-            Button("查看更新", action: open).buttonStyle(.pillSecondary)
+            Button(tr("View update", "查看更新"), action: open).buttonStyle(.pillSecondary)
             Button(action: close) { Image(systemName: "xmark").font(.system(size: 12)) }
-                .buttonStyle(.plain).accessibilityLabel("关闭提醒")
+                .buttonStyle(.plain).accessibilityLabel(tr("Dismiss", "关闭提醒"))
         }
         .foregroundStyle(Theme.primaryText)
         .padding(16).frame(width: 364)

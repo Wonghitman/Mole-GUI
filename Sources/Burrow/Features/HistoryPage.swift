@@ -17,10 +17,10 @@ struct HistoryPage: View {
             HStack(spacing: 12) {
                 Text(summary).caption()
                 Spacer()
-                Toggle("显示预览和无更改的操作", isOn: $showPreviews).toggleStyle(.switch).controlSize(.small)
-                CircleIconButton(symbol: "arrow.clockwise", help: "刷新") { Task { await load() } }
+                Toggle(tr("Show previews and runs with no changes", "显示预览和无更改的操作"), isOn: $showPreviews).toggleStyle(.switch).controlSize(.small)
+                CircleIconButton(symbol: "arrow.clockwise", help: tr("Reload", "刷新")) { Task { await load() } }
                     .keyboardShortcut("r", modifiers: .command)
-                CircleIconButton(symbol: "doc.text.magnifyingglass", help: "打开 Mole 日志") {
+                CircleIconButton(symbol: "doc.text.magnifyingglass", help: tr("Open Mole's logs", "打开 Mole 日志")) {
                     NSWorkspace.shared.open(URL(fileURLWithPath: ("~/Library/Logs/mole" as NSString).expandingTildeInPath))
                 }
             }
@@ -32,15 +32,15 @@ struct HistoryPage: View {
                 }
                 .animation(Motion.spring, value: showPreviews)
             } else if let error {
-                EmptyState(symbol: "exclamationmark.triangle", text: "无法读取操作记录", detail: error,
-                           actionTitle: "重试") { Task { await load() } }
+                EmptyState(symbol: "exclamationmark.triangle", text: tr("Mole could not read its history", "无法读取操作记录"), detail: error,
+                           actionTitle: tr("Try again", "重试")) { Task { await load() } }
             } else if loading {
-                EmptyState(symbol: "hourglass", text: "正在读取操作记录…")
+                EmptyState(symbol: "hourglass", text: tr("Reading Mole's history…", "正在读取操作记录…"))
             } else {
-                EmptyState(symbol: "clock", text: all.isEmpty ? "暂无记录。" : "暂未做任何更改。",
-                           detail: all.isEmpty ? "清理、卸载或优化后，操作记录将显示在这里。"
-                                               : "已运行 \(all.count) 次预览，未做任何更改。",
-                           actionTitle: all.isEmpty ? nil : "显示预览") { showPreviews = true }
+                EmptyState(symbol: "clock", text: all.isEmpty ? tr("Nothing yet.", "暂无记录。") : tr("No changes yet.", "暂未做任何更改。"),
+                           detail: all.isEmpty ? tr("Runs appear here after you clean, uninstall or optimize.", "清理、卸载或优化后，操作记录将显示在这里。")
+                                               : tr("\(all.count) previews ran, but nothing was changed.", "已运行 \(all.count) 次预览，未做任何更改。"),
+                           actionTitle: all.isEmpty ? nil : tr("Show previews", "显示预览")) { showPreviews = true }
             }
         }
         .onAppear { Task { await load() } }
@@ -48,7 +48,7 @@ struct HistoryPage: View {
 
     private var summary: String {
         let hidden = all.count - sessions.count
-        return "\(sessions.count) 次操作" + (hidden > 0 ? " · 隐藏了 \(hidden) 次预览" : "")
+        return tr("Runs · \(sessions.count)", "\(sessions.count) 次操作") + (hidden > 0 ? tr(" · \(hidden) previews hidden", " · 隐藏了 \(hidden) 次预览") : "")
     }
 
     private func row(_ s: HistoryResult.Session, last: Bool) -> some View {
@@ -64,24 +64,24 @@ struct HistoryPage: View {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack(spacing: 8) {
                             Text(Page(rawValue: s.baseCommand)?.title ?? s.title).cardTitle()
-                            if s.isPreview { Tag(text: "预览") }
-                            if s.looksInterrupted { Tag(text: "已中断", color: .orange) }
+                            if s.isPreview { Tag(text: tr("Preview", "预览")) }
+                            if s.looksInterrupted { Tag(text: tr("Interrupted", "已中断"), color: .orange) }
                         }
                         Text(s.when).caption()
                         if let a = s.actions {
                             HStack(spacing: 6) {
-                                if let n = a.removed, n > 0 { Tag(text: "移除 \(n) 项", color: Theme.accent) }
-                                if let n = a.trashed, n > 0 { Tag(text: "移到废纸篓 \(n) 项") }
-                                if let n = a.skipped, n > 0, !s.isPreview { Tag(text: "跳过 \(n) 项", color: .orange) }
-                                if let n = a.failed, n > 0 { Tag(text: "失败 \(n) 项", color: Theme.danger) }
-                                if let n = a.rebuilt, n > 0 { Tag(text: "重建 \(n) 项", color: Glow.blue.color) }
+                                if let n = a.removed, n > 0 { Tag(text: tr("\(n) removed", "移除 \(n) 项"), color: Theme.accent) }
+                                if let n = a.trashed, n > 0 { Tag(text: tr("\(n) to Trash", "移到废纸篓 \(n) 项")) }
+                                if let n = a.skipped, n > 0, !s.isPreview { Tag(text: tr("\(n) skipped", "跳过 \(n) 项"), color: .orange) }
+                                if let n = a.failed, n > 0 { Tag(text: tr("\(n) failed", "失败 \(n) 项"), color: Theme.danger) }
+                                if let n = a.rebuilt, n > 0 { Tag(text: tr("\(n) rebuilt", "重建 \(n) 项"), color: Glow.blue.color) }
                             }
                         }
                     }
                     Spacer()
                     VStack(alignment: .trailing, spacing: 4) {
                         Text(s.size ?? "").font(.system(size: 20, weight: .semibold)).monospacedDigit()
-                        Text("\(s.items ?? 0) 项").caption()
+                        Text(tr("\(s.items ?? 0) items", "\(s.items ?? 0) 项")).caption()
                     }
                 }
             }
@@ -120,8 +120,8 @@ extension HistoryResult.Session {
     var isPreview: Bool { command.hasSuffix("-dry-run") }
     var title: String {
         switch baseCommand {
-        case "purge": "项目构建目录"
-        case "slim": "应用瘦身"
+        case "purge": tr("Project build folders", "项目构建目录")
+        case "slim": tr("Slim Apps", "应用瘦身")
         default: baseCommand.capitalized
         }
     }
@@ -150,6 +150,6 @@ extension HistoryResult.Session {
     /// "Today, 03:20" from Mole's "2026-10-30 03:20:38".
     var when: String {
         guard let date = startedDate else { return started_at }
-        return date.formatted(.relative(presentation: .named)) + " · " + date.formatted(date: .abbreviated, time: .shortened)
+        return date.formatted(.relative(presentation: .named).locale(AppLanguage.current.locale)) + " · " + date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(AppLanguage.current.locale))
     }
 }

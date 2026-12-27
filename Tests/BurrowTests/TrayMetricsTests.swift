@@ -52,8 +52,8 @@ extension TrayMetricsTests {
             #expect(Int(image.size.width) == width)
             let label = image.accessibilityDescription ?? ""
             #expect(label.contains("CPU") == options.cpu)
-            #expect(label.contains("内存") == options.memory)
-            #expect(label.contains("下载") == options.network)
+            #expect(label.contains(tr("Memory", "内存")) == options.memory)
+            #expect(label.contains(tr("download", "下载")) == options.network)
         }
     }
 }
