@@ -122,7 +122,7 @@ struct TrayMetrics: Equatable {
             return true
         }
         image.isTemplate = true
-        image.accessibilityDescription = "Burrow, CPU \(cpu), memory \(memory), upload \(upload), download \(download)"
+        image.accessibilityDescription = "Burrow，CPU \(cpu)，内存 \(memory)，上传 \(upload)，下载 \(download)"
         return image
     }
 }

@@ -46,6 +46,7 @@ enum ByteSize {
     /// "1.3 GB"; zero stays a number ("0 KB") so the dotted numerals can draw it. Always a decimal
     /// point, whatever the locale: it matches Mole's figures, and a dotted "11,27" reads like a clock.
     static func format(_ bytes: Int64) -> String {
-        bytes.formatted(.byteCount(style: .decimal, spellsOutZero: false).locale(Locale(identifier: "en_US_POSIX")))
+        if bytes < 1000 { return "\(bytes) B" }
+        return bytes.formatted(.byteCount(style: .decimal, spellsOutZero: false).locale(Locale(identifier: "en_US_POSIX")))
     }
 }

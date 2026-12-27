@@ -5,6 +5,8 @@ import SwiftUI
 /// shortcut into the window. Live status streams only while the card is open.
 struct TrayView: View {
     @ObservedObject var model: AppModel
+    @AppStorage("compactTheme") private var minimal = true
+    @ObservedObject var sampler: TraySampler
     @ObservedObject var monitor: StatusMonitor
     @ObservedObject var leftovers: LeftoverStore
     @Environment(\.openWindow) private var openWindow
@@ -14,48 +16,57 @@ struct TrayView: View {
         VStack(spacing: 12) {
             HStack(spacing: 8) {
                 Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 20, height: 20).accessibilityHidden(true)
-                Text("Burrow").font(.system(size: 14, weight: .semibold))
+                Text("Burrow").foregroundStyle(.white).font(.system(size: 14, weight: .semibold))
                 Spacer()
                 if let score = s?.health_score {
-                    Tag(text: "Health \(score)", color: score >= 70 ? Theme.accent : score >= 45 ? .orange : Theme.danger)
+                    Tag(text: "健康度 \(score)", color: score >= 70 ? (minimal ? Theme.mint : Theme.accent) : score >= 45 ? .orange : Theme.danger)
                 }
             }
             .padding(.horizontal, 4)
 
             Button { open(.analyze) } label: { diskCard(s) }
-                .buttonStyle(.plain).hoverLift().accessibilityHint("Opens Disk Map")
+                .buttonStyle(.plain).hoverLift().accessibilityHint("打开磁盘分析")
 
             HStack(spacing: 10) {
-                vital("CPU", s.map { String(format: "%.0f", $0.cpu?.usage ?? 0) }, unit: "%", fill: (s?.cpu?.usage ?? 0) / 100, glow: .violet)
-                vital("Memory", s.map { String(format: "%.0f", $0.memory?.used_percent ?? 0) }, unit: "%",
-                      fill: (s?.memory?.used_percent ?? 0) / 100, glow: .magenta, pressure: monitor.pressure)
-                if let b = s?.batteries?.first {
-                    vital("Battery", String(format: "%.0f", b.percent ?? 0), unit: "%", fill: (b.percent ?? 0) / 100, glow: .ember)
-                } else {
-                    // A desktop Mac has no battery: the network takes its place.
-                    let rx = (s?.network ?? []).compactMap(\.rx_rate_mbs).reduce(0, +)
-                    vital("Network", s.map { _ in String(format: "%.1f", rx) }, unit: "MB/s", fill: min(rx / 10, 1), glow: .ember)
-                }
+                vital("CPU", value: sampler.metrics.cpu, fallback: s?.cpu?.usage, icon: "cpu", tint: Theme.mint)
+                vital("内存", value: sampler.metrics.memory, fallback: s?.memory?.used_percent,
+                      icon: "memorychip", tint: monitor.pressure == .critical ? Theme.danger : .cyan)
             }
+            Button { open(.overview) } label: {
+                HStack {
+                    Image(systemName: "network").foregroundStyle(Theme.mint)
+                    Text("网络").font(.system(size: 12, weight: .medium))
+                    Spacer()
+                    traffic("↑", sampler.metrics.upload, \.tx_rate_mbs)
+                    traffic("↓", sampler.metrics.download, \.rx_rate_mbs)
+                }
+                .padding(.horizontal, 12).frame(height: 38)
+                .background(Theme.surface, in: RoundedRectangle(cornerRadius: 10))
+                .contentShape(Rectangle())
+            }.buttonStyle(.plain)
 
             VStack(spacing: 2) {
-                TrayRow(title: "Caches and logs", value: scanValue(model.clean, \.total), busy: model.clean.scanning,
+                TrayRow(title: "缓存与日志", value: scanValue(model.clean, \.total), busy: model.clean.scanning,
                         clean: canClean ? { open(.clean); model.askCleanAt = Date() } : nil) { open(.clean) }
-                row("Leftovers of removed apps", value: leftoversValue, busy: leftovers.scanning, page: .uninstall)
-                row("Old installers", value: model.installers.files.map { $0.map(\.bytes).reduce(0, +).bytesText }
-                        ?? (model.installers.scanning ? "Looking…" : "Not checked"),
+                row("卸载残留", value: leftoversValue, busy: leftovers.scanning, page: .uninstall)
+                row("旧安装包", value: model.installers.files.map { $0.map(\.bytes).reduce(0, +).bytesText }
+                        ?? (model.installers.scanning ? "正在查找…" : "尚未检查"),
                     busy: model.installers.scanning, page: .installers)
             }
             .padding(6)
             .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.surface))
 
             HStack(spacing: 8) {
-                Button { open(nil) } label: { Text("Open Burrow").frame(maxWidth: .infinity) }.buttonStyle(.pill)
+                Button { open(nil) } label: { Text("打开 Burrow").frame(maxWidth: .infinity) }.buttonStyle(.pill)
+                Button { open(.settings) } label: {
+                    Image(systemName: "gearshape").frame(width: 36, height: 36)
+                        .background(Theme.surface, in: Circle())
+                }.buttonStyle(.plain).help("设置")
                 // Quit sits behind the menu, away from a stray click.
                 Menu {
-                    Button("Settings…") { open(.settings) }
+                    Button("设置…") { open(.settings) }
                     Divider()
-                    Button("Quit Burrow") { NSApp.terminate(nil) }.keyboardShortcut("q")
+                    Button("退出 Burrow") { NSApp.terminate(nil) }.keyboardShortcut("q")
                 } label: {
                     Image(systemName: "ellipsis").font(.system(size: 14, weight: .semibold))
                         .frame(width: 38, height: 38)
@@ -65,12 +76,13 @@ struct TrayView: View {
                 }
                 .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
                 .foregroundStyle(.white)
-                .accessibilityLabel("More")
+                .accessibilityLabel("更多")
             }
         }
         .padding(14)
-        .frame(width: 330)
-        .background(Theme.background)
+        .frame(width: 348)
+        .foregroundStyle(.white)
+        .background(minimal ? Theme.ink : Theme.background)
         .preferredColorScheme(.dark)
         .onAppear { monitor.acquire("tray") }
         .onDisappear { monitor.release("tray") }
@@ -91,48 +103,49 @@ struct TrayView: View {
     private func diskCard(_ s: SystemStatus?) -> some View {
         let disk = s?.rootDisk
         let free = (disk?.total ?? 0) - (disk?.used ?? 0)
-        return GlowCard(glow: .blue, style: .rim, padding: 18) {
+        let fraction = disk.map { Double($0.used) / Double(max($0.total, 1)) } ?? 0
+        return GlowCard(glow: .blue, style: .plain, padding: 15) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Text("Free space").cardTitle()
+                    Label("可用空间", systemImage: "internaldrive").font(.system(size: 13, weight: .medium))
                     Spacer()
-                    Image(systemName: "arrow.up.right").font(.system(size: 11, weight: .bold)).foregroundStyle(Theme.secondaryText)
-                }
-                MetricValue(value: disk == nil ? "-" : free.metric.value, unit: (disk == nil ? "GB" : free.metric.unit) + " free",
-                            dot: 4.5, live: true)
-                DotMeter(value: disk.map { Double($0.used) / Double(max($0.total, 1)) } ?? 0, count: 34)
-                Text(disk.map { "\($0.used.bytesText) used of \($0.total.bytesText)" } ?? "Reading the disk…").caption()
+                    Image(systemName: "arrow.up.right").font(.system(size: 11))
+                }.foregroundStyle(Theme.secondaryText)
+                MetricValue(value: disk == nil ? "-" : free.metric.value, unit: free.metric.unit, dot: 4, live: true)
+                DotMeter(value: fraction, count: 34)
+                HStack {
+                    Text(disk.map { "已用 \($0.used.bytesText) / \($0.total.bytesText)" } ?? "正在读取磁盘…")
+                    Spacer()
+                    if disk != nil { Text(String(format: "%.0f%%", fraction * 100)) }
+                }.font(.system(size: 12)).monospacedDigit().foregroundStyle(Theme.secondaryText)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
     }
 
-    /// `pressure` colours the memory meter: a full RAM is normal on a Mac, pressure is not.
-    private func vital(_ title: String, _ value: String?, unit: String, fill: Double, glow: Glow,
-                       pressure: MemoryPressure? = nil) -> some View {
-        Button { open(.overview) } label: {
-            GlowCard(glow: glow, style: .core, padding: 12) {
+    private func vital(_ title: String, value: String, fallback: Double?, icon: String, tint: Color) -> some View {
+        let number = Double(value.dropLast()) ?? fallback
+        return Button { open(.overview) } label: {
+            GlowCard(glow: .graphite, style: .plain, padding: 13) {
                 VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 4) {
-                        Text(title).font(.system(size: 11)).foregroundStyle(Theme.secondaryText).lineLimit(1)
-                        Spacer(minLength: 0)
-                        // Only pressure that matters is shown, in words: a full RAM is normal on a Mac.
-                        if let pressure, pressure != .normal {
-                            Text(pressure.label).font(.system(size: 10, weight: .semibold)).foregroundStyle(pressure.color)
-                        }
-                    }
-                    MetricValue(value: value ?? "-", unit: unit, dot: 3, live: true)
-                    DotMeter(value: fill, count: 9, color: pressure == nil || pressure == .normal ? .white : pressure!.color)
+                    Label(title, systemImage: icon).font(.system(size: 12, weight: .medium)).foregroundStyle(tint)
+                    MetricValue(value: number.map { String(format: "%.0f", $0) } ?? "-", unit: "%", dot: 3, live: true)
+                    DotMeter(value: (number ?? 0) / 100, count: 14, color: tint)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
+            }.fixedSize(horizontal: false, vertical: true)
         }
         .buttonStyle(.plain).hoverLift()
-        .accessibilityElement(children: .combine)
-        .accessibilityValue(pressure.map { "Memory pressure \($0.label)" } ?? "")
-        .accessibilityHint("Opens Overview")
+        .accessibilityHint("打开概览")
+    }
+
+    private func traffic(_ arrow: String, _ rate: String, _ key: KeyPath<SystemStatus.Network, Double?>) -> some View {
+        let fallback = monitor.status?.network?.compactMap { $0[keyPath: key] }.reduce(0, +)
+        let text = rate == "–" ? fallback.map { TraySample.rate($0 * 1_000_000) } ?? "–" : rate
+        return HStack(spacing: 4) {
+            Text(arrow).foregroundStyle(arrow == "↑" ? Theme.mint : .cyan)
+            Text(text).font(.system(size: 12, weight: .medium, design: .monospaced))
+        }.frame(width: 102, alignment: .trailing)
     }
 
     private func row(_ title: String, value: String, busy: Bool, page: Page) -> some View {
@@ -146,12 +159,12 @@ struct TrayView: View {
 
     private func scanValue<R>(_ scan: Scan<R>, _ bytes: KeyPath<R, Int64>) -> String {
         if let r = scan.report { return r[keyPath: bytes].bytesText }
-        return scan.scanning ? "Scanning…" : "Not scanned"
+        return scan.scanning ? "正在扫描…" : "尚未扫描"
     }
 
     private var leftoversValue: String {
-        guard let all = leftovers.leftovers else { return leftovers.scanning ? "Looking…" : "Not checked" }
-        return all.isEmpty ? "None" : all.map(\.bytes).reduce(0, +).bytesText
+        guard let all = leftovers.leftovers else { return leftovers.scanning ? "正在查找…" : "尚未检查" }
+        return all.isEmpty ? "无" : all.map(\.bytes).reduce(0, +).bytesText
     }
 }
 
@@ -170,7 +183,7 @@ private struct TrayRow: View {
         HStack(spacing: 8) {
             Button(action: action) {
                 HStack(spacing: 8) {
-                    Text(title).font(.system(size: 13))
+                    Text(title).font(.system(size: 13)).foregroundStyle(.white)
                     Spacer()
                     if busy { PulseDot() }
                     Text(value).font(.system(size: 13, weight: .medium)).monospacedDigit().foregroundStyle(Theme.secondaryText)
@@ -183,10 +196,10 @@ private struct TrayRow: View {
             .onHover { hover = $0 }
             .accessibilityLabel("\(title), \(value)")
             if let clean {
-                Button("Clean", action: clean)
+                Button("清理", action: clean)
                     .buttonStyle(PillButtonStyle(kind: .secondary, compact: true))
-                    .accessibilityLabel("Clean \(title.lowercased()), \(value)")
-                    .accessibilityHint("Asks before Mole cleans")
+                    .accessibilityLabel("清理\(title.lowercased())，\(value)")
+                    .accessibilityHint("清理前需要确认")
             }
         }
         .padding(.horizontal, 10)

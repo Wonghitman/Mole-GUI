@@ -18,12 +18,15 @@ enum Glow: CaseIterable {
 }
 
 enum Theme {
+    static let ink = Color(red: 0.055, green: 0.067, blue: 0.086)
+    static let panel = Color(red: 0.092, green: 0.107, blue: 0.132)
+    static let mint = Color(red: 0.38, green: 0.87, blue: 0.76)
     static let background = Color(red: 0.02, green: 0.02, blue: 0.03)
     static let surface = Color.white.opacity(0.05)
     static let hairline = Color.white.opacity(0.09)
     static let primaryText = Color.white
-    static let secondaryText = Color.white.opacity(0.58)
-    static let tertiaryText = Color.white.opacity(0.36)
+    static let secondaryText = Color.white.opacity(0.72)
+    static let tertiaryText = Color.white.opacity(0.55)
     static let accent = Color(red: 0.84, green: 0.96, blue: 0.35)
     static let danger = Color(red: 1.0, green: 0.42, blue: 0.38)
     static let radius: CGFloat = 30
@@ -39,20 +42,24 @@ struct GlowCard<Content: View>: View {
     var padding: CGFloat = 22
     /// Mole is working for this card (a scan): its light breathes until the work ends.
     var busy = false
+    @AppStorage("compactTheme") private var minimal = true
     @ViewBuilder var content: Content
 
     var body: some View {
         content
             .padding(padding)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background { GlowSurface(glow: glow, style: style, busy: busy) }
-            .clipShape(RoundedRectangle(cornerRadius: Theme.radius, style: .continuous))
+            .background {
+                if minimal { Theme.panel }
+                else { GlowSurface(glow: glow, style: style, busy: busy) }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: minimal ? 14 : Theme.radius, style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: Theme.radius, style: .continuous)
-                    .strokeBorder(LinearGradient(colors: [.white.opacity(0.22), .white.opacity(0.03), .white.opacity(0.08)],
+                RoundedRectangle(cornerRadius: minimal ? 14 : Theme.radius, style: .continuous)
+                    .strokeBorder(LinearGradient(colors: minimal ? [Theme.hairline, Theme.hairline] : [.white.opacity(0.22), .white.opacity(0.03), .white.opacity(0.08)],
                                                  startPoint: .top, endPoint: .bottom), lineWidth: 1)
             }
-            .shadow(color: style == .plain ? .clear : glow.color.opacity(0.22), radius: 28, y: 10)
+            .shadow(color: minimal || style == .plain ? .clear : glow.color.opacity(0.22), radius: 28, y: 10)
             .accessibilityElement(children: .contain)
             .reveal()
     }
@@ -152,7 +159,17 @@ struct DotGrid: View {
 struct AmbientBackground: View {
     var tint: Glow = .violet
 
+    @AppStorage("compactTheme") private var minimal = true
+
     var body: some View {
+        if minimal {
+            Theme.ink.ignoresSafeArea()
+        } else {
+            classic
+        }
+    }
+
+    private var classic: some View {
         ZStack {
             Theme.background
             pool(tint.color, opacity: 0.28, radius: 470).offset(x: 360, y: -300)

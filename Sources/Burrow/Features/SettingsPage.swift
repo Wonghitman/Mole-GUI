@@ -46,18 +46,28 @@ struct SettingsPage: View {
     @AppStorage(RemovalWatcher.enabledKey) private var offerLeftovers = true
     @AppStorage("showInMenuBar") private var showInMenuBar = true
     @AppStorage("showTrayMetrics") private var showTrayMetrics = true
+    @AppStorage("compactTheme") private var minimal = true
     @ViewState private var openAtLogin = SMAppService.mainApp.status == .enabled
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
+            HStack {
+                Label("界面主题", systemImage: "paintpalette").cardTitle()
+                Spacer()
+                Picker("界面主题", selection: $minimal) {
+                    Text("极简").tag(true)
+                    Text("点阵").tag(false)
+                }.labelsHidden().pickerStyle(.segmented).frame(width: 200)
+            }
+            .padding(.horizontal, 4)
             HStack(alignment: .top, spacing: 18) {
-                PathListCard(title: "Protected paths",
-                             caption: "Clean, Optimize and Slim never touch these. Wildcards like * work.",
+                PathListCard(title: "受保护的路径",
+                             caption: "清理、优化和瘦身时会跳过这些路径，支持 * 通配符。",
                              glow: .sage, entries: $whitelist) { ConfigList.whitelist.write($0) }
-                PathListCard(title: "Project scan folders",
-                             caption: "Where Projects looks for build folders.",
+                PathListCard(title: "项目扫描目录",
+                             caption: "在这些目录中查找项目构建文件。",
                              warning: purgePaths.contains(where: ConfigList.isHome)
-                                ? "Your whole home folder is slow to scan and can time out. Project folders work best." : "",
+                                ? "扫描整个个人目录可能超时，建议选择具体的项目目录。" : "",
                              glow: .blue, entries: $purgePaths) { ConfigList.purgePaths.write($0) }
             }
             // Cards in a row share the height of the taller one's content, never a fixed height.
@@ -67,19 +77,19 @@ struct SettingsPage: View {
                 GlowCard(glow: .violet, style: .core) {
                     VStack(alignment: .leading, spacing: 12) {
                         HStack {
-                            Label("Touch ID for admin steps", systemImage: "touchid").cardTitle()
+                            Label("用触控 ID 授权", systemImage: "touchid").cardTitle()
                             Spacer()
                             switch touchID {
-                            case true?: Tag(text: "On", color: Theme.accent)
-                            case false?: Tag(text: "Off")
+                            case true?: Tag(text: "已开启", color: Theme.accent)
+                            case false?: Tag(text: "已关闭")
                             case nil: PulseDot(color: .white)
                             }
                         }
-                        Text("Approve Mole's administrator steps with your fingerprint instead of typing the password. Changing it asks for your password once.").caption()
+                        Text("使用指纹授权需要管理员权限的操作。更改此设置时需输入一次密码。").caption()
                         Spacer(minLength: 0)
                         if let on = touchID {
-                            Button(on ? "Turn off" : "Turn on") {
-                                model.run("Touch ID for sudo", ["touchid", on ? "disable" : "enable"]) {
+                            Button(on ? "关闭" : "开启") {
+                                model.run("为 sudo 启用触控 ID", ["touchid", on ? "disable" : "enable"]) {
                                     touchID = nil
                                     Task { await checkTouchID() }
                                 }
@@ -91,14 +101,14 @@ struct SettingsPage: View {
 
                 GlowCard(glow: .graphite, style: .plain) {
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("About").cardTitle()
-                        Text("A free, open-source window for Mole \(Mole.version), the macOS cleaner by tw93. Clean, Uninstall, Optimize, Slim and removing all build folders run through Mole and its safety checks; installers, single build folders and Disk Map items you pick go to the Trash.").caption()
-                        Text("Licensed GPL-3.0, like Mole.").caption()
+                        Text("关于 Burrow").cardTitle()
+                        Text("基于 Mole \(Mole.version) 的开源 macOS 清理工具。清理、卸载、优化、瘦身和批量移除构建目录由 Mole 执行安全检查。所选安装包、单个构建目录及磁盘分析中的文件将移到废纸篓。").caption()
+                        Text("遵循 GPL-3.0 协议，Mole 由 tw93 开发。").caption()
                         Spacer(minLength: 0)
                         HStack {
-                            Link("Mole on GitHub", destination: URL(string: "https://github.com/tw93/Mole")!)
+                            Link("Mole 源码", destination: URL(string: "https://github.com/tw93/Mole")!)
                                 .buttonStyle(.pillSecondary)
-                            Button("Mole's logs") {
+                            Button("查看日志") {
                                 NSWorkspace.shared.open(ConfigList.home("Library/Logs/mole"))
                             }
                             .buttonStyle(.pillSecondary)
@@ -111,28 +121,28 @@ struct SettingsPage: View {
             GlowCard(glow: .ember, style: .rim, padding: 22) {
                 HStack(spacing: 24) {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("When you delete an app").cardTitle()
-                        Text("Burrow spots the files a deleted app leaves behind and offers to move them to the Trash. To notice in time, it keeps running after you close its window.").caption()
+                        Text("后台与菜单栏").cardTitle()
+                        Text("检测已移除应用的残留文件，并提示你移到废纸篓。启用监测或菜单栏后，关闭窗口仍会在后台运行。").caption()
                             .frame(maxWidth: 520, alignment: .leading)
                     }
                     Spacer()
                     Grid(alignment: .trailing, horizontalSpacing: 12, verticalSpacing: 10) {
                         GridRow {
-                            Text("Offer to clean up").font(.system(size: 13))
-                            Toggle("Offer to clean up", isOn: $offerLeftovers).labelsHidden()
+                            Text("提示清理卸载残留").font(.system(size: 13))
+                            Toggle("提示清理卸载残留", isOn: $offerLeftovers).labelsHidden()
                         }
                         GridRow {
-                            Text("Show in menu bar").font(.system(size: 13))
-                            Toggle("Show in menu bar", isOn: $showInMenuBar).labelsHidden()
+                            Text("在菜单栏显示").font(.system(size: 13))
+                            Toggle("在菜单栏显示", isOn: $showInMenuBar).labelsHidden()
                         }
                         GridRow {
-                            Text("CPU, memory and network").font(.system(size: 13))
-                            Toggle("CPU, memory and network", isOn: $showTrayMetrics).labelsHidden()
+                            Text("显示 CPU、内存和网速").font(.system(size: 13))
+                            Toggle("显示 CPU、内存和网速", isOn: $showTrayMetrics).labelsHidden()
                         }
                         .disabled(!showInMenuBar)
                         GridRow {
-                            Text("Start Burrow at login").font(.system(size: 13))
-                            Toggle("Start Burrow at login", isOn: Binding(get: { openAtLogin }, set: setOpenAtLogin)).labelsHidden()
+                            Text("登录时启动 Burrow").font(.system(size: 13))
+                            Toggle("登录时启动 Burrow", isOn: Binding(get: { openAtLogin }, set: setOpenAtLogin)).labelsHidden()
                         }
                     }
                     .toggleStyle(.switch).controlSize(.small)
@@ -178,15 +188,15 @@ private struct PathListCard: View {
                         .font(.system(size: 11.5)).foregroundStyle(.orange)
                 }
                 HStack {
-                    TextField("Add a path", text: $draft)
+                    TextField("添加路径", text: $draft)
                         .textFieldStyle(.plain).padding(.horizontal, 12).frame(height: 32)
                         .background(Capsule().fill(.white.opacity(0.07)))
                         .onSubmit(add)
-                    CircleIconButton(symbol: "folder.badge.plus", help: "Choose a folder") { choose() }
+                    CircleIconButton(symbol: "folder.badge.plus", help: "选择文件夹") { choose() }
                 }
                 VStack(spacing: 6) {
                     if entries.isEmpty {
-                        Text("None yet").font(.system(size: 12)).foregroundStyle(Theme.tertiaryText)
+                        Text("尚未添加").font(.system(size: 12)).foregroundStyle(Theme.tertiaryText)
                             .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 12).frame(height: 30)
                     }
                     ForEach(entries, id: \.self) { entry in
@@ -201,8 +211,8 @@ private struct PathListCard: View {
                                 Image(systemName: "minus.circle.fill").frame(width: 24, height: 24).contentShape(Rectangle())
                             }
                             .buttonStyle(.plain).foregroundStyle(Theme.secondaryText)
-                            .help("Remove")
-                            .accessibilityLabel("Remove \(entry)")
+                            .help("移除")
+                            .accessibilityLabel("移除 \(entry)")
                         }
                         .padding(.leading, 12).padding(.trailing, 4).frame(height: 30)
                         .background(Capsule().fill(.white.opacity(0.05)))

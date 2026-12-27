@@ -22,13 +22,13 @@ struct ProjectsPage: View {
     var body: some View {
         let report = scan.current
         VStack(alignment: .leading, spacing: 20) {
-            HeroCard(glow: .blue, label: scan.scanning ? (report == nil ? "Scanning" : "Found so far") : "Build folders found", bytes: report?.bytes,
-                     detail: "node_modules, .next, dist, target, .venv and other folders a reinstall or build brings back.",
+            HeroCard(glow: .blue, label: scan.scanning ? (report == nil ? "正在扫描" : "已发现") : "已找到的构建目录", bytes: report?.bytes,
+                     detail: "包括 node_modules、.next、dist、target、.venv 等可通过安装依赖或构建重新生成的目录。",
                      scanning: scan.scanning || removing,
-                     progress: removing ? "Moving folders to the Trash…" : scan.status.isEmpty ? "" : "Looking in \(scan.status)",
+                     progress: removing ? "正在移到废纸篓…" : scan.status.isEmpty ? "" : "正在检查 \(scan.status)",
                      started: scan.startedAt, checked: scan.finishedAt, error: scan.error) {
                 ScanButton(scanning: scan.scanning, start: rescan, stop: scan.cancel).disabled(removing)
-                Button { model.page = .settings } label: { Label("Scan folders", systemImage: "folder.badge.gearshape") }
+                Button { model.page = .settings } label: { Label("扫描文件夹", systemImage: "folder.badge.gearshape") }
                     .buttonStyle(.pillSecondary)
             }
 
@@ -36,24 +36,24 @@ struct ProjectsPage: View {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     Notes(notes: report.notes)
                     if report.skippedRoots.contains(where: ConfigList.isHome) {
-                        Button("Change scan folders") { model.page = .settings }
+                        Button("更改扫描文件夹") { model.page = .settings }
                             .buttonStyle(.plain).font(.system(size: 12.5, weight: .medium)).foregroundStyle(Glow.blue.color)
-                            .help("Your whole home folder is a scan folder; it is too large to finish")
+                            .help("个人目录过大，无法完成扫描，请改选项目文件夹")
                     }
                 }
             }
             if !failed.isEmpty {
-                Label("\(failed.count) folder\(failed.count == 1 ? "" : "s") could not be moved to the Trash", systemImage: "exclamationmark.triangle.fill")
+                Label("\(failed.count) 个目录无法移到废纸篓", systemImage: "exclamationmark.triangle.fill")
                     .font(.system(size: 12.5)).foregroundStyle(Theme.danger)
                     .help(failed.joined(separator: "\n"))
             }
 
             if let report, !report.artifacts.isEmpty {
                 HStack {
-                    Text("\(groups.count) projects · \(report.artifacts.count) folders").caption()
+                    Text("\(groups.count) 个项目 · \(report.artifacts.count) 个目录").caption()
                     Spacer()
                     if !scan.scanning {
-                        Button(selected.count == report.artifacts.count ? "Select none" : "Select all") {
+                        Button(selected.count == report.artifacts.count ? "取消全选" : "全选") {
                             selected = selected.count == report.artifacts.count ? [] : Set(report.artifacts.map(\.path))
                         }
                         .buttonStyle(.pillSecondary)
@@ -64,19 +64,19 @@ struct ProjectsPage: View {
                 }
                 .animation(Motion.spring, value: groups.count)
             } else if scan.report != nil, !scan.scanning {
-                EmptyState(symbol: "shippingbox", text: "No build folders in your scan folders.",
-                           detail: "Projects looks in the folders listed in Settings.", actionTitle: "Scan folders") { model.page = .settings }
+                EmptyState(symbol: "shippingbox", text: "未发现构建目录。",
+                           detail: "扫描范围可在设置中更改。", actionTitle: "扫描文件夹") { model.page = .settings }
             } else if scan.error != nil, !scan.scanning {
-                EmptyState(symbol: "exclamationmark.triangle", text: "The scan did not finish",
-                           detail: scan.error ?? "", actionTitle: "Try again", action: rescan)
+                EmptyState(symbol: "exclamationmark.triangle", text: "扫描未完成",
+                           detail: scan.error ?? "", actionTitle: "重试", action: rescan)
             }
         }
         .bottomBar(!selected.isEmpty && !scan.scanning) {
-            SelectionBar(glow: .blue, title: "\(selected.count) folder\(selected.count == 1 ? "" : "s") · \(selectedBytes.bytesText)",
-                         subtitle: everythingSelected ? "Mole removes them; a reinstall or build brings them back."
-                                                      : "They go to the Trash; a reinstall or build brings them back.",
+            SelectionBar(glow: .blue, title: "\(selected.count) 个目录 · \(selectedBytes.bytesText)",
+                         subtitle: everythingSelected ? "由 Mole 删除，重新安装依赖或构建后可恢复。"
+                                                      : "移到废纸篓，重新安装依赖或构建后可恢复。",
                          clear: { selected.removeAll() }) {
-                Button("Remove selected") { askToRemove() }.buttonStyle(.pill).disabled(removing)
+                Button("移除所选项目") { askToRemove() }.buttonStyle(.pill).disabled(removing)
             }
         }
         .confirmation($confirm)
@@ -95,7 +95,7 @@ struct ProjectsPage: View {
                 Button { if all { selected.subtract(paths) } else { selected.formUnion(paths) } } label: { CheckDot(on: all) }
                     .buttonStyle(.plain)
                     .disabled(scan.scanning)
-                    .accessibilityLabel("Select every build folder in \((project as NSString).lastPathComponent)")
+                    .accessibilityLabel("选择 \((project as NSString).lastPathComponent) 的全部构建目录")
                     .accessibilityAddTraits(all ? .isSelected : [])
                 VStack(alignment: .leading, spacing: 2) {
                     Text((project as NSString).lastPathComponent).font(.system(size: 14, weight: .medium))
@@ -111,7 +111,7 @@ struct ProjectsPage: View {
             }
             .contentShape(Rectangle())
             .onTapGesture { toggleExpanded(project) }
-            .accessibilityAction(named: expanded.contains(project) ? "Collapse" : "Expand") { toggleExpanded(project) }
+            .accessibilityAction(named: expanded.contains(project) ? "收起" : "展开") { toggleExpanded(project) }
             if expanded.contains(project) {
                 ForEach(artifacts) { a in
                     HStack(spacing: 12) {
@@ -120,7 +120,7 @@ struct ProjectsPage: View {
                         }
                         .buttonStyle(.plain)
                         .disabled(scan.scanning)
-                        .accessibilityLabel("Select \(a.kind)")
+                        .accessibilityLabel("选择 \(a.kind)")
                         .accessibilityAddTraits(selected.contains(a.path) ? .isSelected : [])
                         Text(a.path.replacingOccurrences(of: (project as NSString).abbreviatingWithTildeInPath + "/", with: ""))
                             .font(.system(size: 12.5, design: .monospaced)).foregroundStyle(Theme.secondaryText).lineLimit(1)
@@ -130,7 +130,7 @@ struct ProjectsPage: View {
                     .padding(.leading, 30)
                     .transition(.opacity.combined(with: .move(edge: .top)))
                     .contextMenu {
-                        Button("Show in Finder") { NSWorkspace.shared.selectFile(a.expandedPath, inFileViewerRootedAtPath: "") }
+                        Button("在访达中显示") { NSWorkspace.shared.selectFile(a.expandedPath, inFileViewerRootedAtPath: "") }
                     }
                 }
             }
@@ -155,18 +155,18 @@ struct ProjectsPage: View {
 
     private func askToRemove() {
         if everythingSelected {
-            confirm = .init(title: "Remove all \(selected.count) build folders?",
-                            message: "\(selectedBytes.bytesText). Mole deletes them with its own safety checks and shows its final count before it starts.",
-                            button: "Continue") {
+            confirm = .init(title: "移除全部 \(selected.count) 个构建目录？",
+                            message: "共 \(selectedBytes.bytesText)。Mole 将执行安全检查，删除前会显示最终数量。",
+                            button: "继续") {
                 // Mole's selector opens with exactly these folders ticked (recent ones stay off);
                 // Enter accepts it, then Mole asks for the final confirmation in the sheet.
-                model.run("Removing build folders", ["purge"], plan: selectedBytes,
+                model.run("正在移除构建目录", ["purge"], plan: selectedBytes,
                           responders: [.when("Select Artifacts to Purge", send: "\r")]) { rescan() }
             }
         } else {
-            confirm = .init(title: "Move \(selected.count) build folder\(selected.count == 1 ? "" : "s") to the Trash?",
-                            message: "\(selectedBytes.bytesText). You can restore them from the Trash; a reinstall or build also recreates them.",
-                            button: "Move to Trash") { trashSelected() }
+            confirm = .init(title: "将 \(selected.count) 个构建目录移到废纸篓？",
+                            message: "共 \(selectedBytes.bytesText)。可从废纸篓恢复，也可重新安装依赖或构建。",
+                            button: "移到废纸篓") { trashSelected() }
         }
     }
 

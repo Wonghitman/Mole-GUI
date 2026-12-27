@@ -6,7 +6,26 @@ struct ArcTicks: View {
     var ticks = 22
     var color: Color = Theme.accent
 
+    @AppStorage("compactTheme") private var minimal = true
+
     var body: some View {
+        if minimal {
+            GeometryReader { geo in
+                let radius = max(0, min(geo.size.width / 2, geo.size.height) - 6)
+                let track = Path { p in
+                    p.addArc(center: CGPoint(x: geo.size.width / 2, y: geo.size.height - 3),
+                             radius: radius, startAngle: .degrees(180), endAngle: .degrees(360), clockwise: false)
+                }
+                track.stroke(.white.opacity(0.09), lineWidth: 5)
+                track.trimmedPath(from: 0, to: min(1, max(0, value)))
+                    .stroke(color == Theme.accent ? Theme.mint : color, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+            }.accessibilityHidden(true)
+        } else {
+            classic
+        }
+    }
+
+    private var classic: some View {
         GeometryReader { geo in
             let r = min(geo.size.width / 2, geo.size.height) - 12
             let center = CGPoint(x: geo.size.width / 2, y: geo.size.height - 4)
@@ -33,7 +52,24 @@ struct DotMeter: View {
     var count = 28
     var color: Color = .white
 
+    @AppStorage("compactTheme") private var minimal = true
+
     var body: some View {
+        if minimal {
+            GeometryReader { geo in
+                Capsule().fill(.white.opacity(0.11))
+                    .overlay(alignment: .leading) {
+                        Capsule().fill(color == .white ? Theme.mint : color)
+                            .frame(width: geo.size.width * min(1, max(0, value)))
+                    }
+            }
+            .frame(height: 4).accessibilityHidden(true)
+        } else {
+            classic
+        }
+    }
+
+    private var classic: some View {
         HStack(spacing: 4) {
             ForEach(0..<count, id: \.self) { i in
                 Circle()

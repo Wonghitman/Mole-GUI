@@ -79,14 +79,14 @@ struct InstallersPage: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            HeroCard(glow: .ember, label: "Installer files", bytes: files.map { _ in total },
-                     detail: files.map { "\($0.count) disk image\($0.count == 1 ? "" : "s") and packages in Downloads, Desktop, Mail and Telegram." }
-                        ?? "Looks in Downloads, Desktop, Documents, Mail and Telegram.",
-                     scanning: store.scanning, progress: "Looking in Downloads, Desktop, Mail and Telegram",
+            HeroCard(glow: .ember, label: "安装文件", bytes: files.map { _ in total },
+                     detail: files.map { "\($0.count) 个安装文件，来自下载、桌面、邮件和 Telegram。" }
+                        ?? "在下载、桌面、文稿、邮件和 Telegram 中查找。",
+                     scanning: store.scanning, progress: "正在查找下载、桌面、邮件和 Telegram 中的安装文件",
                      checked: store.checkedAt) {
-                Button("Rescan") { Task { await load() } }.buttonStyle(.pillSecondary).disabled(store.scanning)
+                Button("重新扫描") { Task { await load() } }.buttonStyle(.pillSecondary).disabled(store.scanning)
                     .keyboardShortcut("r", modifiers: .command)
-                Button(allSelected ? "Select none" : "Select all") {
+                Button(allSelected ? "取消全选" : "全选") {
                     selected = allSelected ? [] : Set((files ?? []).map(\.path))
                 }
                 .buttonStyle(.pillSecondary)
@@ -94,14 +94,14 @@ struct InstallersPage: View {
             }
 
             if !failed.isEmpty {
-                Label("\(failed.count) file\(failed.count == 1 ? "" : "s") could not be moved to the Trash: "
+                Label("\(failed.count) 个文件无法移到废纸篓："
                       + failed.map { ($0 as NSString).lastPathComponent }.prefix(3).joined(separator: ", "),
                       systemImage: "exclamationmark.triangle.fill")
                     .font(.system(size: 12.5)).foregroundStyle(Theme.danger)
             }
 
             if let files, files.isEmpty {
-                EmptyState(symbol: "checkmark.seal", text: "No installer files left behind.")
+                EmptyState(symbol: "checkmark.seal", text: "未发现遗留的安装文件。")
             }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 360), spacing: 14)], spacing: 14) {
                 ForEach(files ?? []) { file in
@@ -116,15 +116,15 @@ struct InstallersPage: View {
                             .frame(width: 78, alignment: .trailing)
                     }
                     .contextMenu {
-                        Button("Show in Finder") { NSWorkspace.shared.selectFile(file.path, inFileViewerRootedAtPath: "") }
+                        Button("在访达中显示") { NSWorkspace.shared.selectFile(file.path, inFileViewerRootedAtPath: "") }
                     }
                 }
             }
         }
         .bottomBar(!selected.isEmpty) {
-            SelectionBar(glow: .ember, title: "\(selected.count) file\(selected.count == 1 ? "" : "s") · \(selectedBytes.bytesText)",
-                         subtitle: "They go to the Trash, so you can put them back.", clear: { selected.removeAll() }) {
-                Button("Move to Trash") { askToTrash() }.buttonStyle(.pill)
+            SelectionBar(glow: .ember, title: "\(selected.count) 个文件 · \(selectedBytes.bytesText)",
+                         subtitle: "文件将移到废纸篓，之后可以恢复。", clear: { selected.removeAll() }) {
+                Button("移到废纸篓") { askToTrash() }.buttonStyle(.pill)
             }
         }
         .confirmation($confirm)
@@ -141,9 +141,9 @@ struct InstallersPage: View {
     }
 
     private func askToTrash() {
-        confirm = .init(title: "Move \(selected.count) installer\(selected.count == 1 ? "" : "s") to the Trash?",
-                        message: "\(selectedBytes.bytesText). You can restore them from the Trash.",
-                        button: "Move to Trash") {
+        confirm = .init(title: "将 \(selected.count) 个安装文件移到废纸篓？",
+                        message: "共 \(selectedBytes.bytesText)，可从废纸篓恢复。",
+                        button: "移到废纸篓") {
             failed = Trash.move(Array(selected))
             selected.removeAll()
             Task { await load() }

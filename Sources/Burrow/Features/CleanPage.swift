@@ -10,13 +10,13 @@ struct CleanPage: View {
         let report = scan.current
         VStack(alignment: .leading, spacing: 22) {
             // While scanning, the running row sum; afterwards Mole's de-duplicated total.
-            HeroCard(glow: .magenta, label: scan.scanning ? "Found so far" : "Ready to clean",
+            HeroCard(glow: .magenta, label: scan.scanning ? "已发现" : "可清理",
                      bytes: scan.scanning ? report?.bytes : report?.total,
                      atLeast: !scan.scanning && (report?.potentialIsLowerBound ?? false),
                      detail: detail,
                      scanning: scan.scanning, progress: progress, started: scan.startedAt, checked: scan.finishedAt, error: scan.error) {
                 ScanButton(scanning: scan.scanning, start: scan.start, stop: scan.cancel)
-                Button("Clean now") { askToClean() }
+                Button("立即清理") { askToClean() }
                     .buttonStyle(.pill)
                     .disabled(scan.scanning || (scan.report?.total ?? 0) == 0)
             }
@@ -24,26 +24,26 @@ struct CleanPage: View {
             HStack(spacing: 14) {
                 Toggle(isOn: $includeSystem) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Include system caches").font(.system(size: 13, weight: .medium))
-                        Text("Mole asks for your administrator password while cleaning").caption()
+                        Text("包含系统缓存").font(.system(size: 13, weight: .medium))
+                        Text("清理时需要输入管理员密码").caption()
                     }
                 }
                 .toggleStyle(.switch)
                 Spacer()
-                Button { model.page = .settings } label: { Label("Protected paths", systemImage: "lock.shield") }
+                Button { model.page = .settings } label: { Label("受保护的路径", systemImage: "lock.shield") }
                     .buttonStyle(.pillSecondary)
             }
 
             if let report {
                 Notes(notes: report.notes.filter { !$0.contains("System caches need sudo") })
                 if report.sections.isEmpty, !scan.scanning {
-                    EmptyState(symbol: "checkmark.seal", text: "Nothing to clean right now.")
+                    EmptyState(symbol: "checkmark.seal", text: "目前没有可清理的项目。")
                 } else {
                     SectionGrid(sections: report.sections, glow: .magenta)
                 }
             } else if scan.error != nil {
-                EmptyState(symbol: "exclamationmark.triangle", text: "The preview did not finish",
-                           detail: scan.error ?? "", actionTitle: "Try again", action: scan.start)
+                EmptyState(symbol: "exclamationmark.triangle", text: "预览未完成",
+                           detail: scan.error ?? "", actionTitle: "重试", action: scan.start)
             }
         }
         .confirmation($confirm)
@@ -62,22 +62,22 @@ struct CleanPage: View {
     }
 
     private var detail: String {
-        guard let report = scan.report else { return "Mole previews everything first. Nothing is removed until you press Clean." }
-        let tally = report.tally.map { $0 + ". " } ?? ""
-        return tally + "Files listed twice below are counted once."
+        guard let report = scan.report else { return "请先检查预览，点击清理后才会移除文件。" }
+        let tally = report.tally.map { ReportText.display($0) + "。" } ?? ""
+        return tally + "重复列出的文件只计算一次。"
     }
 
     private var progress: String {
-        [scan.section, scan.status].filter { !$0.isEmpty }.joined(separator: " · ")
+        [ReportText.display(scan.section), ReportText.display(scan.status)].filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
     private func askToClean() {
         let size = (scan.report?.total.bytesText ?? "") + (scan.report?.potentialIsLowerBound == true ? "+" : "")
-        confirm = .init(title: "Clean \(size)?",
-                        message: "Mole removes the caches and logs listed here. Protected paths are skipped."
-                            + (includeSystem ? " System caches need your administrator password." : ""),
-                        button: "Clean") {
-            model.run("Cleaning your Mac", ["clean"], plan: scan.report?.total,
+        confirm = .init(title: "清理 \(size)？",
+                        message: "将移除下列缓存和日志，并跳过受保护的路径。"
+                            + (includeSystem ? " 清理系统缓存需要输入管理员密码。" : ""),
+                        button: "清理") {
+            model.run("正在清理 Mac", ["clean"], plan: scan.report?.total,
                       responders: [.when("System caches need sudo", send: includeSystem ? "\r" : " ")]) {
                 scan.start()
             }
@@ -85,18 +85,18 @@ struct CleanPage: View {
     }
 }
 
-/// "Rescan" that turns into "Stop" while Mole is scanning. ⌘R either way.
+/// "重新扫描" that turns into "停止" while Mole is scanning. ⌘R either way.
 struct ScanButton: View {
     let scanning: Bool
-    var title = "Rescan"
+    var title = "重新扫描"
     let start: () -> Void
     let stop: () -> Void
 
     var body: some View {
-        Button(scanning ? "Stop" : title) { scanning ? stop() : start() }
+        Button(scanning ? "停止" : title) { scanning ? stop() : start() }
             .buttonStyle(.pillSecondary)
             .keyboardShortcut("r", modifiers: .command)
-            .help(scanning ? "Stop the scan (⌘R)" : "Scan again (⌘R)")
+            .help(scanning ? "停止扫描 (⌘R)" : "重新扫描 (⌘R)")
     }
 }
 
@@ -110,7 +110,7 @@ struct OptimizePage: View {
             GlowCard(glow: .sage, style: .rim, padding: 26) {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack {
-                        Text("Maintenance").cardTitle()
+                        Text("系统维护").cardTitle()
                         Spacer()
                         if scan.scanning {
                             ScanningBadge(started: scan.startedAt).transition(.blurFade)
@@ -123,25 +123,25 @@ struct OptimizePage: View {
                         VStack(alignment: .leading, spacing: 12) {
                             Group {
                                 if scan.error != nil, !scan.scanning {
-                                    Label("Mole could not finish", systemImage: "exclamationmark.triangle.fill")
+                                    Label("任务未完成", systemImage: "exclamationmark.triangle.fill")
                                         .font(.system(size: 24, weight: .semibold)).symbolRenderingMode(.multicolor)
                                 } else if scan.report == nil {
-                                    Text(scan.scanning ? "Checking…" : "Not checked yet")
+                                    Text(scan.scanning ? "正在检查…" : "尚未检查")
                                         .font(.system(size: 26, weight: .medium)).shimmer(scan.scanning)
                                 } else {
-                                    MetricValue(value: "\(pendingSteps)", unit: pendingSteps == 1 ? "step to run" : "steps to run", dot: 7)
+                                    MetricValue(value: "\(pendingSteps)", unit: "项待执行", dot: 7)
                                 }
                             }
                             .frame(minHeight: 84, alignment: .bottomLeading)
-                            Text(footnote).font(.system(size: 12))
+                            Text(ReportText.display(footnote)).font(.system(size: 12))
                                 .foregroundStyle(scan.error != nil && !scan.scanning ? Theme.danger : Theme.secondaryText)
                                 .lineLimit(2)
                         }
                         Spacer(minLength: 12)
                         HStack(spacing: 10) {
-                            ScanButton(scanning: scan.scanning, title: "Recheck", start: scan.start, stop: scan.cancel)
-                            Button("Optimize") {
-                                model.run("Optimizing", ["optimize"]) { scan.start() }
+                            ScanButton(scanning: scan.scanning, title: "重新检查", start: scan.start, stop: scan.cancel)
+                            Button("优化") {
+                                model.run("正在优化", ["optimize"]) { scan.start() }
                             }
                             .buttonStyle(.pill).disabled(scan.scanning || scan.report == nil)
                         }
@@ -157,14 +157,14 @@ struct OptimizePage: View {
                 if !report.notes.isEmpty {
                     GlowCard(glow: .ember, style: .core, padding: 20) {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("Performance diagnosis").cardTitle()
+                            Text("性能诊断").cardTitle()
                             Notes(notes: report.notes)
                         }
                     }
                 }
                 HStack(spacing: 8) {
                     Image(systemName: "eye")
-                    Text("Preview: these steps run when you press Optimize.")
+                    Text("点击优化后将执行以下步骤。")
                 }
                 .font(.system(size: 12.5, weight: .medium)).foregroundStyle(.white.opacity(0.85))
                 .padding(.horizontal, 14).frame(height: 32)
@@ -172,18 +172,18 @@ struct OptimizePage: View {
                 .overlay(Pill().strokeBorder(Glow.sage.color.opacity(0.5)))
                 SectionGrid(sections: report.sections, glow: .sage, preview: true)
             } else if scan.error != nil {
-                EmptyState(symbol: "exclamationmark.triangle", text: "The check did not finish",
-                           detail: scan.error ?? "", actionTitle: "Try again", action: scan.start)
+                EmptyState(symbol: "exclamationmark.triangle", text: "检查未完成",
+                           detail: scan.error ?? "", actionTitle: "重试", action: scan.start)
             }
         }
         .onAppear(perform: scan.startIfNeeded)
     }
 
     private var footnote: String {
-        if scan.scanning { return scan.section.isEmpty ? "Mole is looking at your system…" : "Checking \(scan.section)" }
+        if scan.scanning { return scan.section.isEmpty ? "正在检查系统…" : "正在检查 \(ReportText.display(scan.section))" }
         if let error = scan.error { return error }
-        if let tally = scan.report?.summary.first(where: { $0.contains("unchanged") }) { return tally.replacingOccurrences(of: " | ", with: " · ") }
-        return "Finder, DNS, Spotlight, preferences and more. Mole asks before anything needs your password."
+        if let tally = scan.report?.summary.first(where: { $0.contains("unchanged") }) { return tally }
+        return "检查访达、DNS、聚焦和偏好设置等项目。需要管理员权限时会先询问。"
     }
 
     /// Steps Mole would run, from its "Would apply N optimizations" summary.

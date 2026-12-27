@@ -93,7 +93,7 @@ struct Sidebar: View {
                 }
             }
             Spacer()
-            Text("Engine: Mole \(Mole.version)")
+            Text("清理引擎 · Mole \(Mole.version)")
                 .font(.system(size: 11)).foregroundStyle(Theme.tertiaryText)
                 .padding(.leading, 12).padding(.bottom, 18)
         }
@@ -143,7 +143,7 @@ private struct SidebarItem: View {
         .animation(Motion.quick, value: busy)
         .help(page.title + "  ⌘" + String(page.shortcut.character))
         .accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityValue(busy ? "Scanning" : "")
+        .accessibilityValue(busy ? "正在扫描" : "")
     }
 }
 

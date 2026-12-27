@@ -191,8 +191,8 @@ struct CheckedAgo: View {
     var body: some View {
         TimelineView(.everyMinute) { context in
             // Seconds would sit stale between minute ticks.
-            Text(context.date.timeIntervalSince(date) < 60 ? "Checked just now"
-                 : "Checked \(date.formatted(.relative(presentation: .named)))").caption()
+            Text(context.date.timeIntervalSince(date) < 60 ? "刚刚检查过"
+                 : "检查于 \(date.formatted(.relative(presentation: .named)))").caption()
         }
     }
 }
@@ -245,22 +245,22 @@ struct HeroCard<Actions: View>: View {
 
     @ViewBuilder private var value: some View {
         if let error, !scanning {
-            Label("Mole could not finish", systemImage: "exclamationmark.triangle.fill")
+            Label("任务未完成", systemImage: "exclamationmark.triangle.fill")
                 .font(.system(size: 24, weight: .semibold))
                 .symbolRenderingMode(.multicolor)
                 .help(error)
         } else if let bytes, !(scanning && bytes == 0) {
             MetricValue(value: bytes.metric.value, unit: bytes.metric.unit + (atLeast ? "+" : ""), dot: 7, live: scanning)
         } else if scanning {
-            Text("Looking…").font(.system(size: 26, weight: .medium)).shimmer()
+            Text("正在查找…").font(.system(size: 26, weight: .medium)).shimmer()
         } else {
-            Text("Not scanned yet").font(.system(size: 26, weight: .medium))
+            Text("尚未扫描").font(.system(size: 26, weight: .medium))
         }
     }
 
     @ViewBuilder private var footnote: some View {
         if scanning {
-            Text(progress.isEmpty ? "Mole is starting…" : progress)
+            Text(progress.isEmpty ? "正在启动 Mole…" : progress)
                 .caption().lineLimit(1).truncationMode(.middle)
                 .contentTransition(.opacity)
                 .animation(Motion.quick, value: progress)
@@ -279,7 +279,7 @@ struct ScanningBadge: View {
     var body: some View {
         HStack(spacing: 8) {
             PulseDot()
-            Text("Scanning")
+            Text("正在扫描")
             Elapsed(since: started)
         }
         .font(.system(size: 11.5, weight: .medium))
@@ -317,7 +317,7 @@ struct SectionGrid: View {
                 GlowCard(glow: glow, style: .plain, padding: 20) {
                     VStack(alignment: .leading, spacing: 12) {
                         HStack {
-                            Text(section.title).cardTitle()
+                            Text(ReportText.display(section.title)).cardTitle()
                             Spacer()
                             if section.bytes > 0 {
                                 Text(section.bytes.bytesText).font(.system(size: 13, weight: .semibold)).monospacedDigit()
@@ -348,21 +348,21 @@ struct ReportRow: View {
             }
             .frame(width: 7, height: 7).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
             VStack(alignment: .leading, spacing: 2) {
-                Text(item.name).font(.system(size: 13)).foregroundStyle(item.kind == .ok ? Theme.secondaryText : .white)
+                Text(ReportText.display(item.name)).font(.system(size: 13)).foregroundStyle(item.kind == .ok ? Theme.secondaryText : .white)
                 if !cleanDetail.isEmpty {
-                    Text(cleanDetail).font(.system(size: 11.5)).foregroundStyle(Theme.tertiaryText).lineLimit(2)
+                    Text(ReportText.display(cleanDetail)).font(.system(size: 11.5)).foregroundStyle(Theme.tertiaryText).lineLimit(2)
                 }
             }
             Spacer()
             switch item.kind {
             case .action:
                 if let b = item.bytes, b > 0 { Text(b.bytesText).font(.system(size: 12.5)).monospacedDigit() }
-            case .info: Tag(text: "Manual", color: Glow.blue.color).help("Mole lists this but leaves it to you")
+            case .info: Tag(text: "手动处理", color: Glow.blue.color).help("此项需手动处理")
             case .skipped where needsDiskAccess:
-                Button("Open Settings") { NSWorkspace.shared.open(Self.fullDiskAccess) }
+                Button("打开系统设置") { NSWorkspace.shared.open(Self.fullDiskAccess) }
                     .buttonStyle(.link).font(.system(size: 12, weight: .medium))
-                    .help("Privacy & Security → Full Disk Access: turn on Burrow, then scan again")
-            case .skipped: Tag(text: "Skipped", color: .orange)
+                    .help("在“隐私与安全性 → 完全磁盘访问权限”中开启 Burrow，然后重新扫描")
+            case .skipped: Tag(text: "已跳过", color: .orange)
             case .ok: EmptyView()
             }
         }
@@ -402,7 +402,7 @@ struct Notes: View {
         if !notes.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(notes, id: \.self) { note in
-                    Label(note, systemImage: "info.circle").font(.system(size: 12.5)).foregroundStyle(Theme.secondaryText)
+                    Label(ReportText.display(note), systemImage: "info.circle").font(.system(size: 12.5)).foregroundStyle(Theme.secondaryText)
                 }
             }
         }
@@ -513,8 +513,8 @@ struct SelectionBar<Actions: View>: View {
             }
             .buttonStyle(.plain)
             .keyboardShortcut(.cancelAction)
-            .help("Clear selection (Esc)")
-            .accessibilityLabel("Clear selection")
+            .help("取消选择 (Esc)")
+            .accessibilityLabel("取消选择")
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.system(size: 14, weight: .semibold)).monospacedDigit()
                     .contentTransition(.numericText())
@@ -563,8 +563,8 @@ extension View {
     func confirmation(_ item: Binding<ConfirmAction?>) -> some View {
         alert(item.wrappedValue?.title ?? "", isPresented: Binding(get: { item.wrappedValue != nil },
                                                                      set: { if !$0 { item.wrappedValue = nil } })) {
-            Button(item.wrappedValue?.button ?? "OK", role: .destructive) { item.wrappedValue?.action() }
-            Button("Cancel", role: .cancel) {}
+            Button(item.wrappedValue?.button ?? "确定", role: .destructive) { item.wrappedValue?.action() }
+            Button("取消", role: .cancel) {}
         } message: {
             Text(item.wrappedValue?.message ?? "")
         }

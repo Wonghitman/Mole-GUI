@@ -10,12 +10,12 @@ struct SlimPage: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            HeroCard(glow: .magenta, label: "Intel code in universal apps", bytes: scan.report?.bytes,
-                     detail: "Each app is slimmed on a copy that must pass code signing and Gatekeeper first. App updates bring the Intel code back.",
-                     scanning: scan.scanning, progress: "Reading the architecture of every app",
+            HeroCard(glow: .magenta, label: "通用应用中的 Intel 代码", bytes: scan.report?.bytes,
+                     detail: "仅在副本通过签名和 Gatekeeper 检查后才会替换原应用，更新可能恢复 Intel 代码。",
+                     scanning: scan.scanning, progress: "正在检查应用架构",
                      started: scan.startedAt, checked: scan.finishedAt, error: scan.error) {
                 ScanButton(scanning: scan.scanning, start: scan.start, stop: scan.cancel)
-                Button(allSelected ? "Select none" : "Select all") {
+                Button(allSelected ? "取消全选" : "全选") {
                     selected = allSelected ? [] : Set((scan.report?.apps ?? []).map(\.name))
                 }
                 .buttonStyle(.pillSecondary)
@@ -24,7 +24,7 @@ struct SlimPage: View {
 
             if let apps = scan.report?.apps {
                 if apps.isEmpty {
-                    EmptyState(symbol: "checkmark.seal", text: "Every app is already Apple-silicon only.")
+                    EmptyState(symbol: "checkmark.seal", text: "所有应用都已仅包含 Apple 芯片版本。")
                 } else {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 230), spacing: 14)], spacing: 14) {
                         ForEach(apps) { app in
@@ -34,23 +34,23 @@ struct SlimPage: View {
                                 AppIcon(path: appPath(app.name), size: 38)
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(app.name).font(.system(size: 13.5, weight: .medium)).lineLimit(1)
-                                    Text("\(app.bytes.bytesText) of Intel code").caption().lineLimit(1)
+                                    Text("Intel 代码 \(app.bytes.bytesText)").caption().lineLimit(1)
                                 }
                             }
                         }
                     }
-                    Text("Running apps are skipped, so quit them first. Mole shows the final list and waits for your confirmation.").caption()
+                    Text("请先退出相关应用。Mole 会跳过运行中的应用，并在执行前显示最终列表供确认。").caption()
                 }
             } else if scan.error != nil, !scan.scanning {
-                EmptyState(symbol: "exclamationmark.triangle", text: "The scan did not finish",
-                           detail: scan.error ?? "", actionTitle: "Try again", action: scan.start)
+                EmptyState(symbol: "exclamationmark.triangle", text: "扫描未完成",
+                           detail: scan.error ?? "", actionTitle: "重试", action: scan.start)
             }
         }
         .bottomBar(!selected.isEmpty) {
-            SelectionBar(glow: .magenta, title: "\(selected.count) app\(selected.count == 1 ? "" : "s") · \(selectedBytes.bytesText)",
-                         subtitle: "Originals go to the Trash after the slim copy passes its checks.",
+            SelectionBar(glow: .magenta, title: "\(selected.count) 个应用 · \(selectedBytes.bytesText)",
+                         subtitle: "副本通过检查后，原应用将移到废纸篓。",
                          clear: { selected.removeAll() }) {
-                Button("Slim apps") { slim() }.buttonStyle(.pill)
+                Button("应用瘦身") { slim() }.buttonStyle(.pill)
             }
         }
         .onAppear(perform: scan.startIfNeeded)
@@ -67,7 +67,7 @@ struct SlimPage: View {
 
     private func slim() {
         let names = Array(selected)
-        model.run("Slimming apps", ["slim"], plan: selectedBytes, responders: [.selectInMenu(titled: "Select apps to slim", names: names)]) {
+        model.run("正在为应用瘦身", ["slim"], plan: selectedBytes, responders: [.selectInMenu(titled: "Select apps to slim", names: names)]) {
             selected.removeAll()
             scan.start()
         }

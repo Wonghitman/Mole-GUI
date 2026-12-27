@@ -1,10 +1,10 @@
+import ServiceManagement
 import Sparkle
 import SwiftUI
 
 @main
 struct BurrowApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
-    @StateObject private var sampler = TraySampler()
     @StateObject private var model = AppModel()
     @AppStorage("showInMenuBar") private var showInMenuBar = true
     @AppStorage("showTrayMetrics") private var showTrayMetrics = true
@@ -13,13 +13,14 @@ struct BurrowApp: App {
         // One window: reopening it from the menu bar brings back the same one.
         Window("Burrow", id: "main") {
             RootView()
+                .foregroundStyle(.white)
                 .environmentObject(model)
                 .onAppear {
                     delegate.model = model
                     let defaults = UserDefaults.standard
                     if let folder = defaults.string(forKey: "tour") { Tour.start(model, into: folder) }
                     if let file = defaults.string(forKey: "replayRun"), let text = try? String(contentsOfFile: file, encoding: .utf8) {
-                        model.replay(defaults.string(forKey: "replayTitle") ?? "Slimming apps", transcript: text,
+                        model.replay(defaults.string(forKey: "replayTitle") ?? "正在为应用瘦身", transcript: text,
                                      plan: Int64(defaults.string(forKey: "replayPlan") ?? ""))
                     }
                 }
@@ -31,9 +32,9 @@ struct BurrowApp: App {
         .commands {
             CommandGroup(replacing: .newItem) {}
             CommandGroup(after: .appInfo) {
-                Button("Check for Updates…") { delegate.updater?.checkForUpdates(nil) }
+                Button("检查更新…") { delegate.updater?.checkForUpdates(nil) }
             }
-            CommandMenu("Go") {
+            CommandMenu("前往") {
                 ForEach(Page.allCases) { page in
                     Button(page.title) { model.page = page }
                         .keyboardShortcut(page.shortcut, modifiers: .command)
@@ -42,14 +43,23 @@ struct BurrowApp: App {
         }
 
         MenuBarExtra(isInserted: $showInMenuBar) {
-            TrayView(model: model, monitor: model.status, leftovers: model.leftovers)
+            TrayView(model: model, sampler: model.traySampler, monitor: model.status, leftovers: model.leftovers)
         } label: {
-            Image(nsImage: showTrayMetrics ? sampler.metrics.image : TrayIcon.image)
+            TrayLabel(sampler: model.traySampler, live: showTrayMetrics)
         }
         .menuBarExtraStyle(.window)
         .onChange(of: showInMenuBar && showTrayMetrics, initial: true) { _, enabled in
-            sampler.setEnabled(enabled)
+            model.traySampler.setEnabled(enabled)
         }
+    }
+}
+
+private struct TrayLabel: View {
+    @ObservedObject var sampler: TraySampler
+    let live: Bool
+
+    var body: some View {
+        Image(nsImage: live ? sampler.metrics.image : TrayIcon.image)
     }
 }
 
@@ -77,7 +87,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Started from `swift run` the binary is not an app bundle yet; make it a normal app.
         NSApp.setActivationPolicy(.regular)
-        NSApp.activate()
+        let event = NSAppleEventManager.shared().currentAppleEvent
+        let login = event?.eventID == kAEOpenApplication &&
+            event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
+        let background = login && (RemovalWatcher.enabled || UserDefaults.standard.bool(forKey: "showInMenuBar"))
+        if !background { NSApp.activate() }
         // `kill` or a logout skips applicationWillTerminate; stop Mole's processes then too.
         for sig in [SIGTERM, SIGHUP, SIGINT] {
             // A do-nothing handler, not SIG_IGN: an ignored signal is inherited by every Mole
@@ -91,15 +105,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             source.resume()
             signalSources.append(source)
         }
+        if CommandLine.arguments.contains("--enable-login-item"), !AppModel.reviewMode {
+            do {
+                if SMAppService.mainApp.status != .enabled { try SMAppService.mainApp.register() }
+                print("Burrow login item enabled:", SMAppService.mainApp.status == .enabled)
+            } catch {
+                print("Burrow login item registration failed:", error.localizedDescription)
+            }
+            fflush(stdout)
+        }
         scheduleSnapshot()
-        let defaults = UserDefaults.standard
         if Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") != nil, !AppModel.reviewMode {
             updater = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
         }
-        // Opened at login only to watch for deleted apps: no window until the user asks.
-        let event = NSAppleEventManager.shared().currentAppleEvent
-        if RemovalWatcher.enabled, event?.eventID == kAEOpenApplication,
-           event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem {
+        if background {
             DispatchQueue.main.async { NSApp.burrowWindow?.close() }
         }
     }
@@ -112,7 +131,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if defaults.bool(forKey: "snapshotTray") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
                 guard let model = self.model else { return }
-                let host = NSHostingView(rootView: TrayView(model: model, monitor: model.status, leftovers: model.leftovers))
+                let host = NSHostingView(rootView: TrayView(model: model, sampler: model.traySampler, monitor: model.status, leftovers: model.leftovers))
                 host.frame.size = host.fittingSize
                 let window = NSWindow(contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: false)
                 window.contentView = host
@@ -155,10 +174,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard let session = MainActor.assumeIsolated({ model?.session }), !session.isFinished, session.runsMole else { return .terminateNow }
         let alert = NSAlert()
-        alert.messageText = "Mole is still working"
-        alert.informativeText = "“\(session.title)” has not finished. Quitting stops it where it is."
-        alert.addButton(withTitle: "Keep Working")
-        alert.addButton(withTitle: "Stop and Quit")
+        alert.messageText = "任务仍在进行"
+        alert.informativeText = "“\(session.title)”尚未完成，退出将中止当前任务。"
+        alert.addButton(withTitle: "继续运行")
+        alert.addButton(withTitle: "停止并退出")
         alert.buttons[1].hasDestructiveAction = true
         return alert.runModal() == .alertSecondButtonReturn ? .terminateNow : .terminateCancel
     }

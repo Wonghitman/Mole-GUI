@@ -7,16 +7,16 @@ enum Page: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .overview: "Overview"
-        case .clean: "Clean"
-        case .uninstall: "Uninstall"
-        case .optimize: "Optimize"
-        case .analyze: "Disk Map"
-        case .projects: "Projects"
-        case .installers: "Installers"
-        case .slim: "Slim Apps"
-        case .history: "History"
-        case .settings: "Settings"
+        case .overview: "概览"
+        case .clean: "清理"
+        case .uninstall: "卸载"
+        case .optimize: "优化"
+        case .analyze: "磁盘分析"
+        case .projects: "开发项目"
+        case .installers: "安装包"
+        case .slim: "应用瘦身"
+        case .history: "操作记录"
+        case .settings: "设置"
         }
     }
 
@@ -47,16 +47,16 @@ enum Page: String, CaseIterable, Identifiable {
 
     var subtitle: String {
         switch self {
-        case .overview: "Live health of this Mac"
-        case .clean: "Caches, logs and leftovers of removed apps"
-        case .uninstall: "Remove apps with everything they left behind"
-        case .optimize: "Refresh system caches and services"
-        case .analyze: "See what takes the space"
-        case .projects: "Build folders of projects you are not touching"
-        case .installers: "Disk images and packages you no longer need"
-        case .slim: "Drop the Intel half of universal apps"
-        case .history: "Everything Mole changed, newest first"
-        case .settings: "Protection rules, scan folders, Touch ID, deleted apps"
+        case .overview: "查看这台 Mac 的实时状态"
+        case .clean: "清理缓存、日志和已卸载应用的残留文件"
+        case .uninstall: "卸载应用并清理关联文件"
+        case .optimize: "刷新系统缓存和服务"
+        case .analyze: "查看文件与文件夹占用的空间"
+        case .projects: "清理闲置项目中可重新生成的构建目录"
+        case .installers: "查找不再需要的磁盘映像和安装包"
+        case .slim: "移除通用应用中的 Intel 代码"
+        case .history: "按时间倒序查看 Mole 的操作"
+        case .settings: "外观、路径保护、项目扫描与登录启动"
         }
     }
 
@@ -93,6 +93,7 @@ final class AppModel: ObservableObject {
     /// Offers the leftovers of an app the moment it is deleted.
     private(set) lazy var removals = RemovalWatcher(store: leftovers)
     /// Lives here, not on the page, so the last numbers are on screen at once on every visit.
+    let traySampler = TraySampler()
     let status = StatusMonitor()
 
     init() {

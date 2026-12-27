@@ -17,10 +17,10 @@ struct HistoryPage: View {
             HStack(spacing: 12) {
                 Text(summary).caption()
                 Spacer()
-                Toggle("Show previews and empty runs", isOn: $showPreviews).toggleStyle(.switch).controlSize(.small)
-                CircleIconButton(symbol: "arrow.clockwise", help: "Reload") { Task { await load() } }
+                Toggle("显示预览和无更改的操作", isOn: $showPreviews).toggleStyle(.switch).controlSize(.small)
+                CircleIconButton(symbol: "arrow.clockwise", help: "刷新") { Task { await load() } }
                     .keyboardShortcut("r", modifiers: .command)
-                CircleIconButton(symbol: "doc.text.magnifyingglass", help: "Open Mole's logs") {
+                CircleIconButton(symbol: "doc.text.magnifyingglass", help: "打开 Mole 日志") {
                     NSWorkspace.shared.open(URL(fileURLWithPath: ("~/Library/Logs/mole" as NSString).expandingTildeInPath))
                 }
             }
@@ -32,15 +32,15 @@ struct HistoryPage: View {
                 }
                 .animation(Motion.spring, value: showPreviews)
             } else if let error {
-                EmptyState(symbol: "exclamationmark.triangle", text: "Mole could not read its history", detail: error,
-                           actionTitle: "Try again") { Task { await load() } }
+                EmptyState(symbol: "exclamationmark.triangle", text: "无法读取操作记录", detail: error,
+                           actionTitle: "重试") { Task { await load() } }
             } else if loading {
-                EmptyState(symbol: "hourglass", text: "Reading Mole's history…")
+                EmptyState(symbol: "hourglass", text: "正在读取操作记录…")
             } else {
-                EmptyState(symbol: "clock", text: all.isEmpty ? "Nothing yet." : "No changes yet.",
-                           detail: all.isEmpty ? "Runs appear here after you clean, uninstall or optimize."
-                                               : "\(all.count) previews ran, but nothing was changed.",
-                           actionTitle: all.isEmpty ? nil : "Show previews") { showPreviews = true }
+                EmptyState(symbol: "clock", text: all.isEmpty ? "暂无记录。" : "暂未做任何更改。",
+                           detail: all.isEmpty ? "清理、卸载或优化后，操作记录将显示在这里。"
+                                               : "已运行 \(all.count) 次预览，未做任何更改。",
+                           actionTitle: all.isEmpty ? nil : "显示预览") { showPreviews = true }
             }
         }
         .onAppear { Task { await load() } }
@@ -48,7 +48,7 @@ struct HistoryPage: View {
 
     private var summary: String {
         let hidden = all.count - sessions.count
-        return "\(sessions.count) run\(sessions.count == 1 ? "" : "s")" + (hidden > 0 ? " · \(hidden) previews hidden" : "")
+        return "\(sessions.count) 次操作" + (hidden > 0 ? " · 隐藏了 \(hidden) 次预览" : "")
     }
 
     private func row(_ s: HistoryResult.Session, last: Bool) -> some View {
@@ -63,25 +63,25 @@ struct HistoryPage: View {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack(spacing: 8) {
-                            Text(s.title).cardTitle()
-                            if s.isPreview { Tag(text: "Preview") }
-                            if s.looksInterrupted { Tag(text: "Interrupted", color: .orange) }
+                            Text(Page(rawValue: s.baseCommand)?.title ?? s.title).cardTitle()
+                            if s.isPreview { Tag(text: "预览") }
+                            if s.looksInterrupted { Tag(text: "已中断", color: .orange) }
                         }
                         Text(s.when).caption()
                         if let a = s.actions {
                             HStack(spacing: 6) {
-                                if let n = a.removed, n > 0 { Tag(text: "\(n) removed", color: Theme.accent) }
-                                if let n = a.trashed, n > 0 { Tag(text: "\(n) to Trash") }
-                                if let n = a.skipped, n > 0, !s.isPreview { Tag(text: "\(n) skipped", color: .orange) }
-                                if let n = a.failed, n > 0 { Tag(text: "\(n) failed", color: Theme.danger) }
-                                if let n = a.rebuilt, n > 0 { Tag(text: "\(n) rebuilt", color: Glow.blue.color) }
+                                if let n = a.removed, n > 0 { Tag(text: "移除 \(n) 项", color: Theme.accent) }
+                                if let n = a.trashed, n > 0 { Tag(text: "移到废纸篓 \(n) 项") }
+                                if let n = a.skipped, n > 0, !s.isPreview { Tag(text: "跳过 \(n) 项", color: .orange) }
+                                if let n = a.failed, n > 0 { Tag(text: "失败 \(n) 项", color: Theme.danger) }
+                                if let n = a.rebuilt, n > 0 { Tag(text: "重建 \(n) 项", color: Glow.blue.color) }
                             }
                         }
                     }
                     Spacer()
                     VStack(alignment: .trailing, spacing: 4) {
                         Text(s.size ?? "").font(.system(size: 20, weight: .semibold)).monospacedDigit()
-                        Text("\(s.items ?? 0) items").caption()
+                        Text("\(s.items ?? 0) 项").caption()
                     }
                 }
             }
@@ -120,8 +120,8 @@ extension HistoryResult.Session {
     var isPreview: Bool { command.hasSuffix("-dry-run") }
     var title: String {
         switch baseCommand {
-        case "purge": "Project build folders"
-        case "slim": "Slim apps"
+        case "purge": "项目构建目录"
+        case "slim": "应用瘦身"
         default: baseCommand.capitalized
         }
     }

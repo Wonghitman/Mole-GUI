@@ -27,10 +27,22 @@ struct DotMatrixText: View {
         " ": ["00", "00", "00", "00", "00", "00", "00"],
     ]
 
+    @AppStorage("compactTheme") private var minimal = true
+
     var body: some View {
+        if minimal {
+            Text(text)
+                .font(.system(size: dot * 8.4, weight: .medium, design: .monospaced))
+                .foregroundStyle(color).lineLimit(1).fixedSize()
+        } else {
+            classic
+        }
+    }
+
+    private var classic: some View {
         let rows = layout()
         let width = CGFloat(rows.first?.count ?? 0) * dot * 1.6
-        Canvas { ctx, _ in
+        return Canvas { ctx, _ in
             let step = dot * 1.6
             for (y, row) in rows.enumerated() {
                 for (x, on) in row.enumerated() where on {
