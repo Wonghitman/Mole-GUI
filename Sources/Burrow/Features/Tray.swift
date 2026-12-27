@@ -21,9 +21,7 @@ struct TrayView: View {
                 Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 20, height: 20).accessibilityHidden(true)
                 Text("Burrow").foregroundStyle(Theme.primaryText).font(.system(size: 14, weight: .semibold))
                 Spacer()
-                if let score = s?.health_score {
-                    Tag(text: "健康度 \(score)", color: score >= 70 ? (minimal ? Theme.mint : Theme.accent) : score >= 45 ? .orange : Theme.danger)
-                }
+                healthBadge
             }
             .padding(.horizontal, 4)
 
@@ -139,6 +137,23 @@ struct TrayView: View {
         } else {
             openWindow(id: "main")
         }
+    }
+
+    private var healthBadge: some View {
+        let score = monitor.health?.score
+        let color = score.map {
+            $0 >= 70 ? (minimal ? Theme.mint : Theme.accent) : $0 >= 45 ? Color.orange : Theme.danger
+        } ?? Theme.secondaryText
+        return HStack(spacing: 4) {
+            Text("健康度")
+            Text(score.map(String.init) ?? "–").monospacedDigit().frame(width: 23)
+        }
+        .font(.system(size: 11, weight: .medium))
+        .frame(width: 78, height: 22)
+        .foregroundStyle(color.opacity(0.9))
+        .background(Capsule().fill(color.opacity(0.12)))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(score.map { "健康度 \($0)" } ?? "正在检测健康度")
     }
 
     private var diskCard: some View {

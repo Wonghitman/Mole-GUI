@@ -6,6 +6,9 @@ final class StatusMonitor: ObservableObject {
     static let historyLength = 32
 
     @Published var status: SystemStatus?
+    private var readings = HealthReadings()
+    private var streamID = UUID()
+    var health: HealthReadings.Reading? { readings.current() }
     @Published var pressure: MemoryPressure?
     @Published var failed: String?
     /// Fixed-length histories (oldest first), so the sparks keep the same bar width from the start.
@@ -35,9 +38,15 @@ final class StatusMonitor: ObservableObject {
     func start() {
         guard task == nil else { return }
         failed = nil
+        readings.beginStream()
+        let id = UUID()
+        streamID = id
         task = Task { [weak self] in
             do {
-                _ = try await Mole.capture(["status", "--watch", "--interval", "2s"]) { line in self?.ingest(line) }
+                _ = try await Mole.capture(["status", "--watch", "--interval", "\(HealthReadings.interval)s"]) { line in
+                    guard let self, self.streamID == id else { return }
+                    self.ingest(line)
+                }
             } catch {
                 if !Task.isCancelled { self?.failed = error.localizedDescription }
             }
@@ -48,6 +57,7 @@ final class StatusMonitor: ObservableObject {
     }
 
     func stop() {
+        streamID = UUID()
         task?.cancel()
         task = nil
     }
@@ -75,6 +85,7 @@ final class StatusMonitor: ObservableObject {
     private func ingest(_ line: String) {
         guard let data = line.data(using: .utf8),
               let s = try? JSONDecoder().decode(SystemStatus.self, from: data) else { return }
+        readings.ingest(score: s.health_score, message: s.health_score_msg)
         status = s
         refreshDisk()
         pressure = MemoryPressure.now
@@ -120,7 +131,7 @@ struct OverviewPage: View {
         VStack(spacing: 18) {
             HStack(spacing: 18) {
                 diskCard.frame(maxWidth: .infinity)
-                healthCard(s).frame(width: 330)
+                healthCard.frame(width: 330)
             }
             .frame(height: 250)
 
@@ -183,19 +194,20 @@ struct OverviewPage: View {
         }
     }
 
-    private func healthCard(_ s: SystemStatus?) -> some View {
-        let score = s?.health_score ?? 0
+    private var healthCard: some View {
+        let health = monitor.health
+        let score = health?.score ?? 0
         return GlowCard(glow: .sage, style: .core) {
             VStack(alignment: .leading) {
                 Text("健康评分").cardTitle()
                 ZStack(alignment: .bottom) {
-                    ArcTicks(value: Double(score) / 100, color: score >= 70 ? Theme.accent : score >= 45 ? .orange : Theme.danger)
+                    ArcTicks(value: Double(score) / 100, color: health == nil ? Theme.secondaryText : score >= 70 ? Theme.accent : score >= 45 ? .orange : Theme.danger)
                     VStack(spacing: 6) {
-                        DotMatrixText(text: "\(score)", dot: 5)
-                        Text(s?.health_score.map { $0 >= 90 ? "状态良好" : $0 >= 70 ? "运行正常" : "建议检查" } ?? "正在检测").caption().lineLimit(1)
+                        DotMatrixText(text: health == nil ? "-" : "\(score)", dot: 5)
+                        Text((health?.score).map { $0 >= 90 ? "状态良好" : $0 >= 70 ? "运行正常" : "建议检查" } ?? "正在检测").caption().lineLimit(1)
                     }
                     .accessibilityElement(children: .combine)
-                    .accessibilityLabel("健康评分 \(score) / 100，\(s?.health_score_msg ?? "")")
+                    .accessibilityLabel(health == nil ? "正在检测健康评分" : "健康评分 \(score) / 100，\(health?.message ?? "")")
                 }
             }
         }
