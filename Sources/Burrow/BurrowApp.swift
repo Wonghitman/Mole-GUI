@@ -4,8 +4,10 @@ import SwiftUI
 @main
 struct BurrowApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
+    @StateObject private var sampler = TraySampler()
     @StateObject private var model = AppModel()
     @AppStorage("showInMenuBar") private var showInMenuBar = true
+    @AppStorage("showTrayMetrics") private var showTrayMetrics = true
 
     var body: some Scene {
         // One window: reopening it from the menu bar brings back the same one.
@@ -42,9 +44,12 @@ struct BurrowApp: App {
         MenuBarExtra(isInserted: $showInMenuBar) {
             TrayView(model: model, monitor: model.status, leftovers: model.leftovers)
         } label: {
-            Image(nsImage: TrayIcon.image)
+            Image(nsImage: showTrayMetrics ? sampler.metrics.image : TrayIcon.image)
         }
         .menuBarExtraStyle(.window)
+        .onChange(of: showInMenuBar && showTrayMetrics, initial: true) { _, enabled in
+            sampler.setEnabled(enabled)
+        }
     }
 }
 

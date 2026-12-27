@@ -45,6 +45,7 @@ struct SettingsPage: View {
     @ViewState private var touchID: Bool? = SettingsPage.knownTouchID
     @AppStorage(RemovalWatcher.enabledKey) private var offerLeftovers = true
     @AppStorage("showInMenuBar") private var showInMenuBar = true
+    @AppStorage("showTrayMetrics") private var showTrayMetrics = true
     @ViewState private var openAtLogin = SMAppService.mainApp.status == .enabled
 
     var body: some View {
@@ -124,6 +125,11 @@ struct SettingsPage: View {
                             Text("Show in menu bar").font(.system(size: 13))
                             Toggle("Show in menu bar", isOn: $showInMenuBar).labelsHidden()
                         }
+                        GridRow {
+                            Text("CPU, memory and network").font(.system(size: 13))
+                            Toggle("CPU, memory and network", isOn: $showTrayMetrics).labelsHidden()
+                        }
+                        .disabled(!showInMenuBar)
                         GridRow {
                             Text("Start Burrow at login").font(.system(size: 13))
                             Toggle("Start Burrow at login", isOn: Binding(get: { openAtLogin }, set: setOpenAtLogin)).labelsHidden()

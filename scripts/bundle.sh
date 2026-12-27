@@ -54,8 +54,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>NSHumanReadableCopyright</key><string>GPL-3.0. Engine: Mole by tw93.</string>
     <key>SUFeedURL</key><string>https://github.com/khan-umirzakoff/Mole-GUI/releases/latest/download/appcast.xml</string>
     <key>SUPublicEDKey</key><string>QaDnpjb2kiIdqemydO9gyCCnyPQdQ2TuRqXxdx4cNjU=</string>
-    <key>SUEnableAutomaticChecks</key><true/>
-    <key>SUAutomaticallyUpdate</key><true/>
+    <key>SUEnableAutomaticChecks</key><false/>
+    <key>SUAutomaticallyUpdate</key><false/>
 </dict>
 </plist>
 PLIST
