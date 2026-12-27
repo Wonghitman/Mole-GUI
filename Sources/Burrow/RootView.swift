@@ -38,6 +38,7 @@ struct RootView: View {
             }
             .animation(Motion.page, value: model.page)
         }
+        .disabled(model.moleUpdate.running)
         .background(AmbientBackground(tint: model.page.glow))
         .sheet(item: $model.session, onDismiss: model.sessionDismissed) { session in
             RunSheet(session: session)

@@ -19,12 +19,26 @@ struct MoleRelease: Decodable {
         return try Self.parts(installed).lexicographicallyPrecedes(Self.parts(latest)) ? latest : nil
     }
 
-    static func check(installed: String) async throws -> String? {
-        let url = URL(string: "https://api.github.com/repos/tw93/Mole/releases/latest")!
+    static func check(engine: MoleEngine) async throws -> String? {
+        // Homebrew may ship a release later than GitHub.
+        let url = URL(string: engine.homebrew ? "https://formulae.brew.sh/api/formula/mole.json"
+                                             : "https://api.github.com/repos/tw93/Mole/releases/latest")!
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 12)
         request.setValue("Burrow", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await URLSession.shared.data(for: request)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
-        return try JSONDecoder().decode(Self.self, from: data).newerVersion(than: installed)
+        return try available(data, engine: engine)
+    }
+
+    static func available(_ data: Data, engine: MoleEngine) throws -> String? {
+        struct Formula: Decodable {
+            struct Versions: Decodable { let stable: String }
+            let versions: Versions
+        }
+        let decoder = JSONDecoder()
+        let release = try engine.homebrew
+            ? Self(tag_name: decoder.decode(Formula.self, from: data).versions.stable)
+            : decoder.decode(Self.self, from: data)
+        return try release.newerVersion(than: engine.version)
     }
 }

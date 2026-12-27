@@ -72,9 +72,43 @@ enum Page: String, CaseIterable, Identifiable {
 final class AppModel: ObservableObject {
     @Published private(set) var engine = Mole.engine
 
+    @Published private(set) var moleUpdate = MoleUpdateState.idle
+
+    func checkMole() async {
+        guard !moleUpdate.running, moleUpdate != .checking else { return }
+        refreshEngine()
+        let selected = engine
+        moleUpdate = .checking
+        do {
+            let latest = try await MoleRelease.check(engine: selected)
+            guard selected == engine else { return }
+            if let latest {
+                moleUpdate = selected.homebrew ? .available(latest) : .message("发现新版 \(latest)，需随 Burrow 更新")
+            } else {
+                moleUpdate = .message("当前引擎已是最新版本")
+            }
+        } catch {
+            if engine == selected { moleUpdate = .message("检查失败，请稍后重试") }
+        }
+    }
+
+    func upgradeMole() async {
+        refreshEngine()
+        guard case let .available(target) = moleUpdate, engine.homebrew,
+              session == nil, busy.isEmpty, !refreshing else { return }
+        moleUpdate = .updating(target)
+        let message = await MoleUpgrade.run(engine: engine, target: target)
+        refreshEngine()
+        status.restartIfNeeded()
+        moleUpdate = .message(message)
+    }
+
     func refreshEngine() {
         let current = Mole.engine
-        if current != engine { engine = current }
+        if current != engine {
+            engine = current
+            if !moleUpdate.running { moleUpdate = .idle }
+        }
     }
 
     /// `-startPage clean` on the command line opens a page directly (handy for screenshots).
@@ -87,7 +121,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var busy = Set<Page>()
 
     let clean = Scan(["clean", "--dry-run"], parse: SectionReport.parse)
-    let optimize = Scan(["optimize", "--dry-run"], parse: SectionReport.parse)
+    let optimize = Scan(["optimize", "--dry-run"], parse: SectionReport.parseOptimization)
     /// Mole rewrites this file with the folder it is scanning; Burrow only reads it.
     let purge = Scan(["purge", "--dry-run"],
                      progressFile: FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".cache/mole/purge_scanning"),
@@ -129,7 +163,7 @@ final class AppModel: ObservableObject {
         }
     }
 
-    private var refreshing = false
+    @Published private(set) var refreshing = false
 
     /// Review snapshots, the demo tour and replayed runs show what is cached; they never start Mole.
     nonisolated static var reviewMode: Bool {
@@ -141,7 +175,7 @@ final class AppModel: ObservableObject {
     /// scans first, the slow walks (Disk Map, project folders) last. Pages never re-scan on
     /// their own; the Rescan buttons do.
     func refreshStale() async {
-        guard !refreshing, !Self.reviewMode else { return }
+        guard !moleUpdate.running, !refreshing, !Self.reviewMode else { return }
         refreshing = true
         defer { refreshing = false }
         await leftovers.refreshIfAppsChanged()
@@ -160,7 +194,7 @@ final class AppModel: ObservableObject {
     /// Starts a Mole command in the run sheet. `onFinish` runs after the user closes the sheet.
     func run(_ title: String, _ args: [String], plan: Int64? = nil, responders: [MoleSession.Responder] = [],
              onFinish: (() -> Void)? = nil) {
-        guard session == nil else { return }
+        guard !moleUpdate.running, session == nil else { return }
         let s = MoleSession(title: title, args: args, plan: plan, responders: responders)
         finishHandler = onFinish
         session = s
@@ -169,7 +203,7 @@ final class AppModel: ObservableObject {
 
     /// `-replayRun <transcript>`: the run sheet plays a recorded Mole run; Mole never starts.
     func replay(_ title: String, transcript: String, plan: Int64?, pace: Double = 0.45) {
-        guard session == nil else { return }
+        guard !moleUpdate.running, session == nil else { return }
         let s = MoleSession(title: title, args: [], plan: plan)
         session = s
         s.replay(transcript, pace: pace)

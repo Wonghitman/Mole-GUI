@@ -47,7 +47,26 @@ struct SectionReport {
         return first + " in \(cats.formatted()) categor\(cats == 1 ? "y" : "ies")"
     }
 
-    static func parse(_ output: String) -> SectionReport {
+    var optimizationCount: Int? {
+        summary.first { $0.hasPrefix("Would apply ") }?.split(separator: " ").dropFirst(2).first.flatMap { Int($0) }
+    }
+
+    // Mole 1.78 counts Finder's two unconditional dry-run messages as one task.
+    var includesFinderRefresh: Bool {
+        guard (optimizationCount ?? 0) > 0 else { return false }
+        return sections.contains { section in
+            guard section.title == "Finder Cache Refresh" else { return false }
+            let names = Set(section.items.filter { $0.kind == .action }.map(\.name))
+            return names.contains("QuickLook thumbnails refreshed") && names.contains("Icon services cache rebuilt")
+        }
+    }
+
+    var onlyFinderRefresh: Bool { optimizationCount == 1 && includesFinderRefresh }
+
+    static func parse(_ output: String) -> SectionReport { parse(output, optimization: false) }
+    static func parseOptimization(_ output: String) -> SectionReport { parse(output, optimization: true) }
+
+    private static func parse(_ output: String, optimization: Bool) -> SectionReport {
         var report = SectionReport()
         var inSummary = false
         for line in TerminalText.lines(output) {
@@ -78,6 +97,10 @@ struct SectionReport {
             guard let icon = line.first else { continue }
             let kind: ReportItem.Kind
             switch icon {
+            case "○" where optimization && !report.sections.isEmpty:
+                if line.contains(" skipped") { kind = .skipped }
+                else { kind = report.sections.last?.title == "Finder Cache Refresh" ? .action : .ok }
+            case "-" where optimization && line.hasPrefix("- "): kind = .skipped
             case "→": kind = .action
             case "⊙": kind = .info
             case "◎": kind = .skipped
@@ -95,6 +118,9 @@ struct SectionReport {
             if parts.count > 1 {
                 name = parts[0]
                 detail = parts.dropFirst().joined(separator: " · ")
+            } else if optimization, body.hasSuffix(")"), let bracket = body.range(of: " (", options: .backwards) {
+                name = String(body[..<bracket.lowerBound])
+                detail = String(body[bracket.upperBound...].dropLast())
             } else if let comma = body.range(of: ", ") {
                 name = String(body[..<comma.lowerBound])
                 detail = String(body[comma.upperBound...])

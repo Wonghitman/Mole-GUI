@@ -129,7 +129,14 @@ struct OptimizePage: View {
                                     Text(scan.scanning ? "正在检查…" : "尚未检查")
                                         .font(.system(size: 26, weight: .medium)).shimmer(scan.scanning)
                                 } else {
-                                    MetricValue(value: "\(pendingSteps)", unit: "项待执行", dot: 7)
+                                    if scan.report?.onlyFinderRefresh == true {
+                                        Label("仅有可选维护", systemImage: "checkmark.circle")
+                                            .font(.system(size: 26, weight: .medium))
+                                    } else if let count = scan.report?.optimizationCount {
+                                        MetricValue(value: "\(count)", unit: "项可优化", dot: 7)
+                                    } else {
+                                        Text("检查结果").cardTitle()
+                                    }
                                 }
                             }
                             .frame(minHeight: 84, alignment: .bottomLeading)
@@ -140,7 +147,7 @@ struct OptimizePage: View {
                         Spacer(minLength: 12)
                         HStack(spacing: 10) {
                             ScanButton(scanning: scan.scanning, title: "重新检查", start: scan.start, stop: scan.cancel)
-                            Button("优化") {
+                            Button(scan.report?.onlyFinderRefresh == true ? "再次优化" : "优化") {
                                 model.run("正在优化", ["optimize"]) { scan.start() }
                             }
                             .buttonStyle(.pill).disabled(scan.scanning || scan.report == nil)
@@ -162,15 +169,16 @@ struct OptimizePage: View {
                         }
                     }
                 }
-                HStack(spacing: 8) {
-                    Image(systemName: "eye")
-                    Text("点击优化后将执行以下步骤。")
+                if report.includesFinderRefresh {
+                    Label(report.onlyFinderRefresh
+                          ? "仅可刷新访达缩略图和图标缓存。Mole 每次检查都会列出这项维护，无需重复优化。"
+                          : "优化包含访达缓存刷新，每次检查都会列出此项，无需为此重复优化。",
+                          systemImage: "info.circle").caption()
                 }
-                .font(.system(size: 12.5, weight: .medium)).foregroundStyle(Theme.primaryText.opacity(0.85))
-                .padding(.horizontal, 14).frame(height: 32)
-                .background(Capsule().fill(Glow.sage.color.opacity(0.22)))
-                .overlay(Pill().strokeBorder(Glow.sage.color.opacity(0.5)))
-                SectionGrid(sections: report.sections, glow: .sage, preview: true)
+                if !report.sections.isEmpty {
+                    Text("检查明细").cardTitle()
+                    SectionGrid(sections: report.sections, glow: .sage, preview: true)
+                }
             } else if scan.error != nil {
                 EmptyState(symbol: "exclamationmark.triangle", text: "检查未完成",
                            detail: scan.error ?? "", actionTitle: "重试", action: scan.start)
@@ -184,11 +192,5 @@ struct OptimizePage: View {
         if let error = scan.error { return error }
         if let tally = scan.report?.summary.first(where: { $0.contains("unchanged") }) { return tally }
         return "检查访达、DNS、聚焦和偏好设置等项目。需要管理员权限时会先询问。"
-    }
-
-    /// Steps Mole would run, from its "Would apply N optimizations" summary.
-    private var pendingSteps: Int {
-        let line = scan.report?.summary.first { $0.contains("Would apply") } ?? ""
-        return line.split(separator: " ").compactMap { Int($0) }.first ?? 0
     }
 }

@@ -265,46 +265,39 @@ private struct PathListCard: View {
 
 private struct EngineUpdateView: View {
     @EnvironmentObject private var model: AppModel
-    @ViewState private var checking = false
-    @ViewState private var result: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text(model.engine.label).help(model.engine.root.path).font(.system(size: 13, weight: .medium))
                 Spacer()
-                Button(checking ? "正在检查…" : "检查 Mole 更新") {
-                    model.refreshEngine()
-                    let engine = model.engine
-                    checking = true
-                    result = nil
-                    Task { @MainActor in
-                        defer { checking = false }
-                        defer { if model.engine != engine { result = nil } }
-                        do {
-                            if let version = try await MoleRelease.check(installed: engine.version) {
-                                result = engine.homebrew ? "发现新版 \(version)，可通过 Homebrew 更新"
-                                                        : "发现新版 \(version)，需随 Burrow 更新"
-                            } else {
-                                result = "当前引擎已是最新版本"
-                            }
-                        } catch {
-                            result = "检查失败，请稍后重试"
-                        }
-                    }
+                Button(model.moleUpdate == .checking ? "正在检查…" : "检查 Mole 更新") {
+                    Task { await model.checkMole() }
                 }
                 .buttonStyle(.pillSecondary)
-                .disabled(checking)
+                .disabled(model.moleUpdate == .checking || model.moleUpdate.running)
             }
-            if let result {
+            switch model.moleUpdate {
+            case .idle, .checking: EmptyView()
+            case .available(let version):
+                let busy = !model.busy.isEmpty || model.refreshing || model.session != nil
                 HStack {
-                    Text(result).caption()
-                    Link("发布说明 ↗", destination: URL(string: "https://github.com/tw93/Mole/releases/latest")!)
-                        .font(.system(size: 12))
+                    Link("新版 \(version) ↗", destination: URL(string: "https://github.com/tw93/Mole/releases")!)
+                    Spacer()
+                    Button("更新 Mole") { Task { await model.upgradeMole() } }
+                        .buttonStyle(.pill).disabled(busy)
+                        .help("通过 Homebrew 更新 Mole")
                 }
+                if busy { Text("当前任务完成后即可更新。").caption() }
+            case .updating(let version):
+                HStack {
+                    ProgressView().controlSize(.small)
+                    Text("正在通过 Homebrew 更新至 \(version)…").caption()
+                }
+            case .message(let message):
+                Text(message).caption().textSelection(.enabled)
             }
         }
         .onAppear { model.refreshEngine() }
-        .onChange(of: model.engine) { result = nil }
     }
 }

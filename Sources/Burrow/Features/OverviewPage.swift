@@ -40,6 +40,12 @@ final class StatusMonitor: ObservableObject {
         start()
     }
 
+    func restartIfNeeded() {
+        guard !owners.isEmpty else { return }
+        stop()
+        start()
+    }
+
     func release(_ owner: String) {
         owners.remove(owner)
         if owners.isEmpty { stop() }
