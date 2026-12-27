@@ -13,10 +13,46 @@ struct MoleError: LocalizedError {
     }
 }
 
-/// Locates the Mole engine bundled inside the app and runs its non-interactive commands.
+/// Resolve the Homebrew opt link for each new operation. Never replay a failed action.
+struct MoleEngine: Equatable {
+    let root: URL
+    let version: String
+    let homebrew: Bool
+
+    var label: String { "\(homebrew ? "Homebrew" : "内置") Mole \(version)" }
+
+    static func select(prefixes: [URL], fallback: MoleEngine) -> MoleEngine {
+        let fm = FileManager.default
+        for prefix in prefixes {
+            let keg = prefix.appendingPathComponent("opt/mole").resolvingSymlinksInPath()
+            let cellar = prefix.appendingPathComponent("Cellar/mole").resolvingSymlinksInPath()
+            guard keg.deletingLastPathComponent().path == cellar.path,
+                  fm.isReadableFile(atPath: keg.appendingPathComponent("INSTALL_RECEIPT.json").path)
+            else { continue }
+            // Homebrew adds _N to the formula version for packaging revisions.
+            let version = String(keg.lastPathComponent.prefix { $0 != "_" })
+            guard (try? MoleRelease.parts(version)) != nil else { continue }
+            let root = keg.appendingPathComponent("libexec")
+            let executables = ["mole", "bin/analyze-go", "bin/status-go"]
+            let scripts = ["lib/core/common.sh", "lib/core/app_protection.sh", "bin/clean.sh",
+                           "bin/optimize.sh", "bin/purge.sh", "bin/uninstall.sh", "bin/slim.sh",
+                           "bin/installer.sh", "bin/touchid.sh", "bin/analyze.sh", "bin/status.sh"]
+            guard (executables + scripts).allSatisfy({ file in
+                let path = root.appendingPathComponent(file).path
+                var directory: ObjCBool = false
+                return fm.fileExists(atPath: path, isDirectory: &directory) && !directory.boolValue
+                    && fm.isReadableFile(atPath: path) && (!executables.contains(file) || fm.isExecutableFile(atPath: path))
+            }) else { continue }
+            return MoleEngine(root: root, version: version, homebrew: true)
+        }
+        return fallback
+    }
+}
+
+/// Runs non-interactive Mole commands.
 enum Mole {
     /// `Contents/Resources/mole` inside the app; `Vendor/mole` when run with `swift run`.
-    static let root: URL = {
+    private static let bundledRoot: URL = {
         if let res = Bundle.main.resourceURL?.appendingPathComponent("mole"),
            FileManager.default.fileExists(atPath: res.appendingPathComponent("mole").path) {
             return res
@@ -24,12 +60,21 @@ enum Mole {
         return URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent("Vendor/mole")
     }()
 
-    static var executable: String { root.appendingPathComponent("mole").path }
+    private static let bundled = MoleEngine(root: bundledRoot, version:
+        (try? String(contentsOf: bundledRoot.appendingPathComponent("VERSION"), encoding: .utf8))?
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? "?", homebrew: false)
 
-    static var version: String {
-        (try? String(contentsOf: root.appendingPathComponent("VERSION"), encoding: .utf8))?
-            .trimmingCharacters(in: .whitespacesAndNewlines) ?? "?"
+    static var engine: MoleEngine {
+        #if arch(arm64)
+        let paths = ["/opt/homebrew", "/usr/local"]
+        #else
+        let paths = ["/usr/local"]
+        #endif
+        return .select(prefixes: paths.map { URL(fileURLWithPath: $0) }, fallback: bundled)
     }
+
+    static var root: URL { engine.root }
+    static var executable: String { root.appendingPathComponent("mole").path }
 
     /// Environment for every Mole run: a predictable PATH and no inherited terminal quirks.
     static func environment(tty: Bool) -> [String: String] {

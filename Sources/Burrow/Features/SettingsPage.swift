@@ -264,24 +264,29 @@ private struct PathListCard: View {
 }
 
 private struct EngineUpdateView: View {
+    @EnvironmentObject private var model: AppModel
     @ViewState private var checking = false
     @ViewState private var result: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("内置 Mole \(Mole.version)").font(.system(size: 13, weight: .medium))
+                Text(model.engine.label).help(model.engine.root.path).font(.system(size: 13, weight: .medium))
                 Spacer()
                 Button(checking ? "正在检查…" : "检查 Mole 更新") {
+                    model.refreshEngine()
+                    let engine = model.engine
                     checking = true
                     result = nil
                     Task { @MainActor in
                         defer { checking = false }
+                        defer { if model.engine != engine { result = nil } }
                         do {
-                            if let version = try await MoleRelease.check() {
-                                result = "发现新版 \(version)，需随 Burrow 更新"
+                            if let version = try await MoleRelease.check(installed: engine.version) {
+                                result = engine.homebrew ? "发现新版 \(version)，可通过 Homebrew 更新"
+                                                        : "发现新版 \(version)，需随 Burrow 更新"
                             } else {
-                                result = "内置引擎已是最新版本"
+                                result = "当前引擎已是最新版本"
                             }
                         } catch {
                             result = "检查失败，请稍后重试"
@@ -299,5 +304,7 @@ private struct EngineUpdateView: View {
                 }
             }
         }
+        .onAppear { model.refreshEngine() }
+        .onChange(of: model.engine) { result = nil }
     }
 }

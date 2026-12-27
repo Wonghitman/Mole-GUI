@@ -93,7 +93,7 @@ struct Sidebar: View {
                 }
             }
             Spacer()
-            Text("清理引擎 · Mole \(Mole.version)")
+            Text(model.engine.label)
                 .font(.system(size: 11)).foregroundStyle(Theme.tertiaryText)
                 .padding(.leading, 12).padding(.bottom, 18)
         }

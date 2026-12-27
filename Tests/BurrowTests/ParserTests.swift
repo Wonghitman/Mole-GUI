@@ -115,14 +115,14 @@ struct BehaviourTests {
         #expect(purge.map(\.label) == ["Remove", "Cancel"])
     }
 
-    /// Runs the bundled Mole; only harmless invocations (version, a rejected flag).
+    /// Runs the selected Mole; only harmless invocations (version, a rejected flag).
     @Test func captureStreamsAndReportsFailure() async throws {
         var seen: [String] = []
         let data = try await Mole.capture(["--version"]) { seen.append($0) }
         #expect(String(decoding: data, as: UTF8.self).contains("Mole version"))
         try await Task.sleep(for: .milliseconds(100))
         #expect(seen.contains { $0.contains("Mole version") })
-        await #expect(throws: MoleError.self) { _ = try await Mole.capture(["purge", "--no-such-flag"]) }
+        await #expect(throws: MoleError.self) { _ = try await Mole.capture(["purge", "--dry-run", "--no-such-flag"]) }
     }
 }
 

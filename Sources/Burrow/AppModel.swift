@@ -70,6 +70,13 @@ enum Page: String, CaseIterable, Identifiable {
 /// Shared state: navigation, the running Mole session and the last scan of each tool.
 @MainActor
 final class AppModel: ObservableObject {
+    @Published private(set) var engine = Mole.engine
+
+    func refreshEngine() {
+        let current = Mole.engine
+        if current != engine { engine = current }
+    }
+
     /// `-startPage clean` on the command line opens a page directly (handy for screenshots).
     /// Set by the menu bar card: the Clean page asks to clean once it is on screen. A time, so a
     /// request the page never saw expires instead of asking hours later.
@@ -115,7 +122,10 @@ final class AppModel: ObservableObject {
         // A window left open for days still gets fresh results when the user comes back to it.
         NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil,
                                                queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { Task { await self?.refreshStale() } }
+            MainActor.assumeIsolated {
+                self?.refreshEngine()
+                Task { await self?.refreshStale() }
+            }
         }
     }
 
